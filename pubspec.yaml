@@ -13,3 +13,6 @@ dependencies:
 
 flutter:
   uses-material-design: true
+  firebase_core: ^3.8.0
+  firebase_auth: ^5.3.1
+  cloud_firestore: ^5.4.4
