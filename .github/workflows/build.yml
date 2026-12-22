@@ -1,4 +1,4 @@
-name: Build APK and Web
+name: Build
 on:
   push:
     branches: [main]
@@ -20,7 +20,7 @@ jobs:
           cp lib/main.dart /tmp/main.dart
           cp pubspec.yaml /tmp/pubspec.yaml
           cp -r web /tmp/web
-          flutter create --platforms=android,web --org com.example --project-name lavora .
+          flutter create --platforms=android,web .
           cp /tmp/main.dart lib/main.dart
           cp /tmp/pubspec.yaml pubspec.yaml
           rm -rf web
@@ -31,7 +31,7 @@ jobs:
         with:
           name: app-release
           path: build/app/outputs/flutter-apk/app-release.apk
-      - run: flutter build web --release
+      - run: flutter build web --release --base-href "/LAVORA/"
       - uses: actions/upload-pages-artifact@v3
         with:
           path: build/web
