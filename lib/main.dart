@@ -1,164 +1,214 @@
-import 'dart:async';
-import 'package:flutter/material.dart';
 
-void main() => runApp(const LavoraApp());
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
-class LavoraApp extends StatelessWidget {
-  const LavoraApp({super.key});
-  @override
-  Widget build(BuildContext context) => MaterialApp(
-        debugShowCheckedModeBanner: false,
-        title: 'LAVORA',
-        theme: ThemeData.dark(useMaterial3: true),
-        home: const HomePage(),
-      );
-}
+class LavoraFeatures {
+  static final db = FirebaseFirestore.instance;
+  static final auth = FirebaseAuth.instance;
 
-class HomePage extends StatefulWidget {
-  const HomePage({super.key});
-  @override
-  State<HomePage> createState() => _HomePageState();
-}
+  static String get uid => auth.currentUser!.uid;
 
-class _HomePageState extends State<HomePage> {
-  final banners = const [
-    ('⭐ نجوم الأسبوع', Colors.amber),
-    ('✨ الكاريزما', Colors.purple),
-    ('💎 CP', Colors.cyan),
-    ('👨‍👩‍👧 العائلة', Colors.pink),
+  // صلاحيات الإدارة
+  static const roles = [
+    'user',
+    'host',
+    'agency',
+    'agency_moderator',
+    'BD',
+    'admin',
+    'super_admin',
   ];
-  final rooms = ['غرفة لافورا 👑', 'سهرة لبنان 🇱🇧', 'أغاني وطرب 🎤'];
-  int banner = 0;
-  Timer? timer;
 
-  @override
-  void initState() {
-    super.initState();
-    timer = Timer.periodic(const Duration(seconds: 3), (_) {
-      if (mounted) setState(() => banner = (banner + 1) % banners.length);
+  // التحقق من الصلاحيات
+  static Future<bool> hasPermission(String permission) async {
+    final user = await db.collection('users').doc(uid).get();
+    final role = user.data()?['role'];
+
+    if (role == 'super_admin') return true;
+
+    final permissions =
+        List<String>.from(user.data()?['permissions'] ?? []);
+
+    return permissions.contains(permission);
+  }
+
+  // إنشاء غرفة
+  static Future<void> createRoom({
+    required String name,
+    int microphones = 12,
+    String background = 'default',
+  }) async {
+    if (microphones < 10 || microphones > 60) {
+      throw Exception('عدد المايكات يجب أن يكون بين 10 و60');
+    }
+
+    await db.collection('rooms').add({
+      'name': name,
+      'ownerId': uid,
+      'microphones': microphones,
+      'background': background,
+      'locked': false,
+      'popular': false,
+      'createdAt': FieldValue.serverTimestamp(),
+      'participants': [],
+      'gifts': 0,
     });
   }
 
-  @override
-  void dispose() { timer?.cancel(); super.dispose(); }
+  // قفل وفتح الغرفة
+  static Future<void> lockRoom(String roomId, bool locked) async {
+    if (!await hasPermission('lock_room')) {
+      throw Exception('ليس لديك صلاحية');
+    }
 
-  void createRoom() {
-    final c = TextEditingController();
-    showDialog(
-      context: context,
-      builder: (_) => AlertDialog(
-        title: const Text('إنشاء غرفة'),
-        content: TextField(controller: c, decoration: const InputDecoration(hintText: 'اسم الغرفة')),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
-          ElevatedButton(
-            onPressed: () {
-              if (c.text.trim().isNotEmpty) setState(() => rooms.insert(0, c.text.trim()));
-              Navigator.pop(context);
-            },
-            child: const Text('حفظ'),
-          ),
-        ],
-      ),
-    );
+    await db.collection('rooms').doc(roomId).update({
+      'locked': locked,
+    });
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final b = banners[banner];
-    return Scaffold(
-      backgroundColor: const Color(0xFF120826),
-      appBar: AppBar(title: const Text('LAVORA 👑'), backgroundColor: Colors.transparent),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: createRoom, icon: const Icon(Icons.add), label: const Text('إنشاء غرفة')),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          AnimatedSwitcher(
-            duration: const Duration(milliseconds: 600),
-            child: Container(
-              key: ValueKey(banner),
-              height: 110, width: double.infinity,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(20),
-                gradient: LinearGradient(colors: [b.$2, Colors.deepPurple]),
-              ),
-              child: Text(b.$1, style: const TextStyle(fontSize: 30, fontWeight: FontWeight.bold)),
-            ),
-          ),
-          const SizedBox(height: 20),
-          const Text('الغرف', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
-          const SizedBox(height: 10),
-          for (final r in rooms)
-            Card(
-              child: ListTile(
-                leading: const CircleAvatar(child: Icon(Icons.mic)),
-                title: Text(r),
-                trailing: const Icon(Icons.arrow_forward_ios),
-                onTap: () => Navigator.push(context,
-                    MaterialPageRoute(builder: (_) => RoomPage(name: r))),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
+  // تغيير خلفية الغرفة
+  static Future<void> changeBackground(
+      String roomId, String background) async {
+    if (!await hasPermission('change_background')) {
+      throw Exception('ليس لديك صلاحية');
+    }
 
-class RoomPage extends StatefulWidget {
-  final String name;
-  const RoomPage({super.key, required this.name});
-  @override
-  State<RoomPage> createState() => _RoomPageState();
-}
-
-class _RoomPageState extends State<RoomPage> {
-  bool exploded = false;
-  int support = 0;
-
-  void sendGift(String gift) {
-    setState(() { support++; exploded = true; });
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('وصلت هدية $gift 🎉')));
-    Timer(const Duration(seconds: 2), () { if (mounted) setState(() => exploded = false); });
+    await db.collection('rooms').doc(roomId).update({
+      'background': background,
+    });
   }
 
-  @override
-  Widget build(BuildContext context) => Scaffold(
-        backgroundColor: const Color(0xFF120826),
-        appBar: AppBar(title: Text(widget.name), backgroundColor: Colors.transparent),
-        body: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            children: [
-              Wrap(
-                spacing: 18, runSpacing: 18, alignment: WrapAlignment.center,
-                children: [
-                  for (int i = 1; i <= 8; i++)
-                    Column(children: [
-                      CircleAvatar(radius: 32, child: Text('$i')),
-                      const Icon(Icons.mic, size: 18),
-                    ]),
-                ],
-              ),
-              const SizedBox(height: 24),
-              AnimatedScale(
-                scale: exploded ? 1.8 : 1.0,
-                duration: const Duration(milliseconds: 400),
-                child: Text(exploded ? '💥🎁💥' : '🧰', style: const TextStyle(fontSize: 64)),
-              ),
-              Text('الدعم: $support'),
-              const Spacer(),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                children: [
-                  ElevatedButton(onPressed: () => sendGift('🌹'), child: const Text('🌹 هدية')),
-                  ElevatedButton(onPressed: () => sendGift('🎒'), child: const Text('🎒 حقيبة الحظ')),
-                  ElevatedButton(onPressed: () => sendGift('👑'), child: const Text('👑 تاج')),
-                ],
-              ),
-            ],
-          ),
-        ),
+  // تغيير عدد المايكات
+  static Future<void> changeMicrophones(
+      String roomId, int count) async {
+    if (count < 10 || count > 60) {
+      throw Exception('العدد غير مسموح');
+    }
+
+    if (!await hasPermission('change_microphones')) {
+      throw Exception('ليس لديك صلاحية');
+    }
+
+    await db.collection('rooms').doc(roomId).update({
+      'microphones': count,
+    });
+  }
+
+  // دخول الإدارة المخفي
+  static Future<void> hiddenAdminEntry(String roomId) async {
+    if (!await hasPermission('hidden_entry')) {
+      throw Exception('ليس لديك صلاحية');
+    }
+
+    await db.collection('rooms').doc(roomId)
+        .collection('private_admin_access').doc(uid).set({
+      'adminId': uid,
+      'enteredAt': FieldValue.serverTimestamp(),
+      'hidden': true,
+    });
+  }
+
+  // إرسال هدية
+  static Future<void> sendGift({
+    required String receiverId,
+    required String roomId,
+    required String giftName,
+    required int price,
+  }) async {
+    if (price <= 0) throw Exception('قيمة الهدية غير صحيحة');
+
+    await db.runTransaction((transaction) async {
+      final senderRef = db.collection('users').doc(uid);
+      final receiverRef = db.collection('users').doc(receiverId);
+      final sender = await transaction.get(senderRef);
+
+      final coins = sender.data()?['coins'] ?? 0;
+
+      if (coins < price) throw Exception('رصيدك غير كافٍ');
+
+      transaction.update(senderRef, {
+        'coins': coins - price,
+      });
+
+      final giftRef = db.collection('gift_transactions').doc();
+
+      transaction.set(giftRef, {
+        'senderId': uid,
+        'receiverId': receiverId,
+        'roomId': roomId,
+        'giftName': giftName,
+        'price': price,
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+
+      transaction.update(
+        db.collection('rooms').doc(roomId),
+        {'gifts': FieldValue.increment(price)},
       );
+    });
+  }
+
+  // إضافة مكافأة للمضيف
+  static Future<void> rewardHost(
+      String hostId, int amount) async {
+    if (!await hasPermission('reward_host')) {
+      throw Exception('ليس لديك صلاحية');
+    }
+
+    await db.collection('host_rewards').add({
+      'hostId': hostId,
+      'amount': amount,
+      'createdAt': FieldValue.serverTimestamp(),
+      'adminId': uid,
+    });
+  }
+
+  // تغيير صلاحية المستخدم
+  static Future<void> changeRole(
+      String userId, String role) async {
+    if (!roles.contains(role)) {
+      throw Exception('الصلاحية غير صحيحة');
+    }
+
+    if (!await hasPermission('manage_roles')) {
+      throw Exception('ليس لديك صلاحية');
+    }
+
+    await db.collection('users').doc(userId).update({
+      'role': role,
+    });
+  }
+
+  // صندوق الانفجار
+  static Future<void> createExplosion({
+    required String roomId,
+    required int amount,
+  }) async {
+    if (!await hasPermission('create_explosion')) {
+      throw Exception('ليس لديك صلاحية');
+    }
+
+    await db.collection('rooms').doc(roomId)
+        .collection('explosions').add({
+      'amount': amount,
+      'createdAt': FieldValue.serverTimestamp(),
+      'adminId': uid,
+    });
+  }
+
+  // أكياس الحظ
+  static Future<void> createLuckyBag({
+    required String roomId,
+    required int coins,
+    required int winners,
+  }) async {
+    await db.collection('rooms').doc(roomId)
+        .collection('lucky_bags').add({
+      'coins': coins,
+      'winners': winners,
+      'claimed': [],
+      'createdAt': FieldValue.serverTimestamp(),
+      'creatorId': uid,
+    });
+  }
 }
