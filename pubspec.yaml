@@ -1,18 +1,41 @@
-name: lavora
-description: Social Audio Rooms App
-publish_to: 'none'
-version: 1.0.0+1
 
-environment:
-  sdk: '>=3.0.0 <4.0.0'
+name: Build LAVORA Android APK
 
-dependencies:
-  flutter:
-    sdk: flutter
-  cupertino_icons: ^1.0.6
-  firebase_core: ^3.8.0
-  firebase_auth: ^5.3.1
-  cloud_firestore: ^5.4.4
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
 
-flutter:
-  uses-material-design: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Get LAVORA source
+        uses: actions/checkout@v4
+
+      - name: Install Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build Android APK
+        run: flutter build apk --release
+
+      - name: Save APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: LAVORA-Android
+          path: build/app/outputs/flutter-apk/app-release.apk
+
