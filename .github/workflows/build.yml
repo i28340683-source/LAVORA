@@ -1,46 +1,26 @@
-name: Build
+
+name: تشغيل مكتبات لافورا
+
 on:
+  workflow_dispatch:
   push:
     branches: [main]
-  workflow_dispatch:
-permissions:
-  contents: read
-  pages: write
-  id-token: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
-      - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
+      - name: تنزيل المشروع
+        uses: actions/checkout@v4
+
+      - name: تجهيز Flutter
+        uses: subosito/flutter-action@v2
         with:
           channel: stable
-      - name: Create project
-        run: |
-          cp lib/main.dart /tmp/main.dart
-          cp pubspec.yaml /tmp/pubspec.yaml
-          cp -r web /tmp/web
-          flutter create --platforms=android,web .
-          cp /tmp/main.dart lib/main.dart
-          cp /tmp/pubspec.yaml pubspec.yaml
-          rm -rf web
-          cp -r /tmp/web web
-      - run: flutter pub get
-      - run: flutter build apk --release
-      - uses: actions/upload-artifact@v4
-        with:
-          name: app-release
-          path: build/app/outputs/flutter-apk/app-release.apk
-      - run: flutter build web --release --base-href "/LAVORA/"
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: build/web
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@v4
+
+      - name: تثبيت المكتبات
+        run: flutter pub get
+
+      - name: فحص المشروع
+        run: flutter analyze
