@@ -1,11 +1,11 @@
 name: lavora
-description: LAVORA Arabic Social Audio Rooms App
+description: LAVORA Social Audio Rooms
 publish_to: 'none'
 
 version: 1.0.0+1
 
 environment:
-  sdk: '>=3.3.0 <4.0.0'
+  sdk: '>=3.6.0 <4.0.0'
 
 dependencies:
   flutter:
@@ -14,9 +14,21 @@ dependencies:
   flutter_localizations:
     sdk: flutter
 
+  cupertino_icons: ^1.0.8
   intl: any
 
-  cupertino_icons: ^1.0.8
+  firebase_core: ^4.15.1
+  firebase_auth: ^6.7.1
+  cloud_firestore: ^6.10.1
+  firebase_storage: ^13.6.1
+
+  livekit_client: ^2.11.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+  flutter_lints: ^5.0.0
 
 flutter:
   uses-material-design: true
