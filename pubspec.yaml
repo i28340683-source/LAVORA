@@ -1,2 +1,5 @@
+name: lavora
+description: LAVORA social audio app
+
 environment:
   sdk: '^3.14.0'
