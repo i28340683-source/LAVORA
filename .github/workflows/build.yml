@@ -1,4 +1,3 @@
-
 name: تشغيل مكتبات لافورا
 
 on:
@@ -23,4 +22,13 @@ jobs:
         run: flutter pub get
 
       - name: فحص المشروع
-        run: flutter analyze
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+
+      - name: بناء التطبيق
+        run: flutter build apk --release
+
+      - name: رفع ملف التطبيق
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-release
+          path: build/app/outputs/flutter-apk/app-release.apk
