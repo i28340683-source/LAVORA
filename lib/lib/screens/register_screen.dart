@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:lavora/lib/invite_service.dart';
+import '../invite_service.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -17,8 +17,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   bool loading = false;
 
   Future<void> register() async {
-    if (email.text.trim().isEmpty ||
-        password.text.isEmpty) {
+    if (email.text.trim().isEmpty || password.text.isEmpty) {
       return;
     }
 
@@ -37,7 +36,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
       if (inviteCode.text.trim().isNotEmpty) {
         await InvitationService()
-            .applyInvitationCode(inviteCode.text);
+            .applyInvitationCode(inviteCode.text.trim());
       }
 
       if (!mounted) return;
