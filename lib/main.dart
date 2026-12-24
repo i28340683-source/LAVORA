@@ -16,7 +16,7 @@ class LavoraApp extends StatelessWidget {
         scaffoldBackgroundColor: const Color(0xFF171326),
         primaryColor: Colors.deepPurple,
       ),
-      home: const HomePage(),
+      home: const LoginScreen(),
     );
   }
 }
