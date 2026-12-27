@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import '../../main.dart';
@@ -35,19 +36,50 @@ class _LoginScreenState extends State<LoginScreen> {
 
     setState(() => loading = true);
     try {
-      await FirebaseAuth.instance.signInWithEmailAndPassword(
+      final credential = await FirebaseAuth.instance.signInWithEmailAndPassword(
         email: email,
         password: password,
       );
+      final user = credential.user;
+      if (user == null) {
+        throw StateError('لم يتم إرجاع حساب المستخدم بعد تسجيل الدخول.');
+      }
+
+      final profile = await FirebaseFirestore.instance
+          .collection('users')
+          .doc(user.uid)
+          .get();
+
       if (!mounted) return;
+      if (!profile.exists) {
+        // Recover accounts where Firebase Authentication succeeded but the
+        // trusted backend profile creation did not finish.
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(
+            builder: (_) => RegisterScreen(
+              firebaseReady: widget.firebaseReady,
+              initialEmail: user.email ?? email,
+            ),
+          ),
+        );
+        return;
+      }
+
+      if (profile.data()?['accountStatus'] != 'active') {
+        await FirebaseAuth.instance.signOut();
+        showMessage('هذا الحساب غير نشط. يرجى التواصل مع خدمة العملاء.');
+        return;
+      }
+
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(builder: (_) => const HomePage()),
       );
     } on FirebaseAuthException catch (e) {
       showMessage(e.message ?? ('تعذر تسجيل الدخول: ' + e.code));
-    } catch (_) {
-      showMessage('حدث خطأ غير متوقع أثناء تسجيل الدخول.');
+    } catch (e) {
+      showMessage('تعذر التحقق من ملف الحساب. تحقق من اتصال Firebase ثم أعد المحاولة.');
     } finally {
       if (mounted) setState(() => loading = false);
     }
