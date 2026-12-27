@@ -1,4 +1,3 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import '../invitation_service.dart';
@@ -44,30 +43,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
     setState(() => loading = true);
     try {
-      // Check the invitation first so an invalid code cannot create an
-      // Authentication account without a matching user profile.
       await InvitationService().validateInvitationCode(normalizedInviteCode);
 
-      final result = await FirebaseAuth.instance.createUserWithEmailAndPassword(
+      await FirebaseAuth.instance.createUserWithEmailAndPassword(
         email: normalizedEmail,
         password: password.text,
       );
-      final uid = result.user!.uid;
 
-      await FirebaseFirestore.instance.collection('users').doc(uid).set({
-        'uid': uid,
-        'email': normalizedEmail,
-        'role': 'user',
-        'accountStatus': 'active',
-        'createdAt': FieldValue.serverTimestamp(),
-        'inviteCode': InvitationService().generateCode(uid),
-        'invitedCount': 0,
-        'invitationRewards': 0,
-      });
-
-      if (normalizedInviteCode.isNotEmpty) {
-        await InvitationService().applyInvitationCode(normalizedInviteCode);
-      }
+      // Profile creation and invitation redemption happen together on the
+      // trusted backend; clients cannot assign roles or wallet values.
+      await InvitationService().completeRegistration(normalizedInviteCode);
 
       if (!mounted) return;
       showMessage('تم إنشاء الحساب بنجاح');
@@ -76,7 +61,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
       showMessage(e.message ?? ('تعذر التسجيل: ' + e.code));
     } catch (e) {
       final message = e.toString().replaceFirst('Exception: ', '');
-      showMessage(message.isEmpty ? 'تعذر إكمال التسجيل. حاول مرة أخرى.' : message);
+      showMessage(
+        message.isEmpty
+            ? 'تم إنشاء الحساب أو تعذر إكمال ملفه. سجّل الدخول وحاول مجدداً.'
+            : message,
+      );
     } finally {
       if (mounted) setState(() => loading = false);
     }
@@ -124,7 +113,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               textCapitalization: TextCapitalization.characters,
               decoration: const InputDecoration(
                 labelText: 'رمز الدعوة (اختياري)',
-                hintText: 'مثال LAV-82741',
+                hintText: 'مثال LAV-...',
                 border: OutlineInputBorder(),
               ),
             ),
