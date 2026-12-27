@@ -1,6 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import '../invitation_service.dart';
+import 'package:lavora/lib/invitation_service.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key, required this.firebaseReady});
