@@ -106,14 +106,14 @@ export const validateInvitationCode = onCall(async (request) => {
 });
 
 
-type LavoraRole = "owner" | "superAdmin" | "admin" | "bd" | "customerService" | "user";
+type LavoraRole = "owner" | "superAdmin" | "admin" | "bd" | "customerService" | "manager" | "user";
 
 export const setUserRole = onCall(async (request) => {
   const actorUid = requireUid(request);
   await requireActiveUser(actorUid);
   const targetUid = String(request.data?.targetUid ?? "").trim();
   const newRole = String(request.data?.role ?? "") as LavoraRole;
-  const validRoles: LavoraRole[] = ["owner", "superAdmin", "admin", "bd", "customerService", "user"];
+  const validRoles: LavoraRole[] = ["owner", "superAdmin", "admin", "bd", "customerService", "manager", "user"];
   if (!targetUid || !validRoles.includes(newRole) || newRole === "owner") {
     throw new HttpsError("invalid-argument", "بيانات الترقية غير صالحة.");
   }
@@ -125,7 +125,7 @@ export const setUserRole = onCall(async (request) => {
   const actorRole = actor?.role as LavoraRole;
   const canGrantRole =
     actorRole === "owner" ||
-    (actorRole === "superAdmin" && ["admin", "bd", "customerService", "user"].includes(newRole)) ||
+    (actorRole === "superAdmin" && ["admin", "bd", "customerService", "manager", "user"].includes(newRole)) ||
     (actorRole === "admin" && ["bd", "user"].includes(newRole));
   if (!canGrantRole) {
     throw new HttpsError("permission-denied", "ليست لديك صلاحية منح هذه الرتبة.");
@@ -139,7 +139,7 @@ export const setUserRole = onCall(async (request) => {
     const canManageTarget =
       (actorRole === "owner" && oldRole !== "owner") ||
       (actorRole === "superAdmin" &&
-        ["admin", "bd", "customerService", "user"].includes(oldRole)) ||
+        ["admin", "bd", "customerService", "manager", "user"].includes(oldRole)) ||
       (actorRole === "admin" && ["bd", "user"].includes(oldRole));
     if (!canManageTarget) {
       throw new HttpsError("permission-denied", "لا يمكنك تعديل رتبة هذا المستخدم أو خفض صلاحياته.");
