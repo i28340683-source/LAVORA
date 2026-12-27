@@ -55,21 +55,22 @@ class _RegisterScreenState extends State<RegisterScreen>
     }
 
     var user = FirebaseAuth.instance.currentUser;
-    if (user == null && password.text.length < 6) {
+    final isSameSignedInEmail =
+        user != null &&
+        (user.email ?? '').toLowerCase() == normalizedEmail.toLowerCase();
+    if (!isSameSignedInEmail && password.text.length < 6) {
       showMessage('كلمة المرور يجب أن تكون 6 أحرف على الأقل.');
-      return;
-    }
-    if (user != null &&
-        (user.email ?? '').toLowerCase() != normalizedEmail.toLowerCase()) {
-      showMessage('يوجد حساب آخر مسجل الدخول. سجّل الخروج أولاً ثم أعد المحاولة.');
       return;
     }
 
     setState(() => loading = true);
     try {
       await InvitationService().validateInvitationCode(normalizedInviteCode);
-      if (user == null) {
-        final credential = await FirebaseAuth.instance.createUserWithEmailAndPassword(
+      if (!isSameSignedInEmail) {
+        // Firebase Auth supports multiple accounts on one device. Creating
+        // another account switches the active session to the newly created user.
+        final credential =
+            await FirebaseAuth.instance.createUserWithEmailAndPassword(
           email: normalizedEmail,
           password: password.text,
         );
@@ -112,7 +113,7 @@ class _RegisterScreenState extends State<RegisterScreen>
       return;
     }
     final phoneNumber = phone.text.trim().replaceAll(' ', '');
-    if (!RegExp(r'^\\+[1-9][0-9]{7,14}$').hasMatch(phoneNumber)) {
+    if (!RegExp(r'^\+[1-9][0-9]{7,14}$').hasMatch(phoneNumber)) {
       showMessage('اكتب الرقم مع رمز الدولة، مثال: +961XXXXXXXX.');
       return;
     }
@@ -245,7 +246,10 @@ class _RegisterScreenState extends State<RegisterScreen>
                         ),
                       ),
                       const SizedBox(height: 12),
-                      if (FirebaseAuth.instance.currentUser == null)
+                      if (FirebaseAuth.instance.currentUser == null ||
+                          (FirebaseAuth.instance.currentUser?.email ?? '')
+                                  .toLowerCase() !=
+                              email.text.trim().toLowerCase())
                         TextField(
                           controller: password,
                           obscureText: true,
@@ -265,7 +269,7 @@ class _RegisterScreenState extends State<RegisterScreen>
                       ),
                       const SizedBox(height: 8),
                       const Text(
-                        'سنرسل رابط تأكيد إلى بريدك الإلكتروني قبل إنشاء ملف الحساب.',
+                        'يمكنك إنشاء أكثر من حساب على الجهاز نفسه باستخدام بريد إلكتروني أو رقم هاتف مختلف. عند إنشاء حساب جديد سيتحول الدخول إلى الحساب الجديد، ويمكنك لاحقاً تسجيل الدخول بأي حساب.',
                         textAlign: TextAlign.center,
                       ),
                     ],

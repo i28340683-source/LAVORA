@@ -2,6 +2,8 @@ name: تشغيل مكتبات لافورا
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
   push:
     branches: [main]
 
@@ -33,8 +35,8 @@ jobs:
           npm install
           npm run build
 
-      - name: فحص المشروع
-        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+      - name: فحص المشروع دون إخفاء التحذيرات
+        run: flutter analyze
 
       - name: بناء التطبيق
         run: flutter build apk --release
