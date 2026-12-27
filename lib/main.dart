@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'lib/screens/login_screen.dart';
+import 'lib/screens/rooms_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -66,28 +67,3 @@ class HomePage extends StatelessWidget {
       );
 }
 
-class RoomsPage extends StatelessWidget {
-  const RoomsPage({super.key});
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('الغرف الصوتية')),
-        body: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            room('مجلس السمر', Icons.groups),
-            room('غرفة الأصدقاء', Icons.mic),
-            room('غرفة الدعم والهدايا', Icons.card_giftcard),
-          ],
-        ),
-      );
-
-  Widget room(String name, IconData icon) => Card(
-        child: ListTile(
-          leading: Icon(icon, color: Colors.amber),
-          title: Text(name),
-          subtitle: const Text('غرفة LAVORA'),
-          trailing: const Icon(Icons.arrow_forward_ios),
-        ),
-      );
-}
