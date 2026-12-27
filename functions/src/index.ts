@@ -157,11 +157,11 @@ export const setCustomerServiceBadge = onCall(async (request) => {
   await db.runTransaction(async (transaction) => {
     const target = await transaction.get(targetRef);
     if (!target.exists) throw new HttpsError("not-found", "المستخدم غير موجود.");
-    transaction.set(targetRef, {
-      badges: { customerService: enabled },
+    transaction.update(targetRef, {
+      "badges.customerService": enabled,
       badgeUpdatedAt: FieldValue.serverTimestamp(),
       badgeUpdatedBy: actorUid
-    }, { merge: true });
+    });
     const auditRef = db.collection("adminAuditLogs").doc();
     transaction.create(auditRef, {
       action: "customer_service_badge_changed",
@@ -197,7 +197,7 @@ export const createRoom = onCall(async (request) => {
 });
 
 export const createRoomToken = onCall(
-  { secrets: [livekitApiKey, livekitApiSecret] },
+  { secrets: [livekitApiKey, livekitApiSecret, livekitUrl] },
   async (request) => {
     const uid = requireUid(request);
     await requireActiveUser(uid);
