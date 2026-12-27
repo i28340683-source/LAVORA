@@ -20,6 +20,7 @@ class _ProfilePageState extends State<ProfilePage> {
       'admin': 'Admin',
       'bd': 'فريق BD',
       'customerService': 'خدمة العملاء',
+      'manager': 'مدير مساعد',
       'user': 'مستخدم',
     };
     return names[role] ?? 'مستخدم';
@@ -110,6 +111,7 @@ class _ProfilePageState extends State<ProfilePage> {
           }
           final displayName = (data['displayName'] ?? 'عضو LAVORA').toString();
           final role = (data['role'] ?? 'user').toString();
+          final badges = Map<String, dynamic>.from(data['badges'] as Map? ?? {});
           final inviteCode = (data['inviteCode'] ?? 'غير متوفر').toString();
           final invitedCount = (data['invitedCount'] ?? 0).toString();
           final contact = (data['email'] ?? data['phoneNumber'] ?? user.email ?? 'غير متوفر').toString();
@@ -125,7 +127,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 style: Theme.of(context).textTheme.headlineSmall)),
               const SizedBox(height: 6),
               Center(child: Chip(label: Text(roleName(role)))),
-              if (role == 'customerService')
+              if (role == 'customerService' || badges['customerService'] == true)
                 const Center(child: Chip(label: Text('خدمة العملاء'))),
               const SizedBox(height: 18),
               Card(child: ListTile(
