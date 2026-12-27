@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'lib/screens/login_screen.dart';
 
 Future<void> main() async {
@@ -8,6 +9,11 @@ Future<void> main() async {
   var firebaseReady = false;
   try {
     await Firebase.initializeApp();
+    // Keep Firebase Auth sessions across browser reloads on Flutter Web.
+    // This avoids relying on short-lived in-memory browser state.
+    if (kIsWeb) {
+      await FirebaseAuth.instance.setPersistence(Persistence.LOCAL);
+    }
     firebaseReady = true;
   } on FirebaseException catch (error, stackTrace) {
     debugPrint('LAVORA Firebase initialization failed: ${error.code} - ${error.message}');
