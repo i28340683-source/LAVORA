@@ -3,6 +3,7 @@ import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:livekit_client/livekit_client.dart' hide ConnectionState;
+import 'package:uuid/uuid.dart';
 
 class RoomsPage extends StatefulWidget {
   const RoomsPage({super.key});
@@ -165,6 +166,54 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
     if (mounted) Navigator.pop(context);
   }
 
+  Future<void> sendGift() async {
+    try {
+      final catalogResult = await FirebaseFunctions.instance.httpsCallable('getGiftCatalog').call();
+      final catalogData = Map<String, dynamic>.from(catalogResult.data as Map);
+      final gifts = (catalogData['gifts'] as List? ?? [])
+          .map((item) => Map<String, dynamic>.from(item as Map)).toList();
+      if (!mounted) return;
+      final selected = await showDialog<Map<String, dynamic>>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('إرسال هدية للمضيف'),
+          content: SizedBox(
+            width: double.maxFinite,
+            child: Column(mainAxisSize: MainAxisSize.min, children: gifts.map((gift) =>
+              ListTile(
+                leading: const Icon(Icons.card_giftcard, color: Colors.amber),
+                title: Text((gift['name'] ?? '').toString()),
+                trailing: Text('${gift['coins']} كوينز'),
+                onTap: () => Navigator.pop(dialogContext, gift),
+              )).toList(),
+            ),
+          ),
+          actions: [TextButton(onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('إلغاء'))],
+        ),
+      );
+      if (selected == null) return;
+      final requestId = const Uuid().v4();
+      await FirebaseFunctions.instance.httpsCallable('sendRoomGift').call({
+        'roomId': widget.roomId,
+        'giftId': selected['id'],
+        'requestId': requestId,
+      });
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text('تم إرسال ${selected['name']} بنجاح.'),
+      ));
+    } on FirebaseFunctionsException catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.message ?? 'تعذر إرسال الهدية.')),
+      );
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('تعذر الاتصال بخدمة الهدايا.')),
+      );
+    }
+  }
+
   Future<void> manageSpeaker(bool enabled, [String? selectedUid]) async {
     if (!widget.isHost) return;
     String? targetUid = selectedUid;
@@ -216,7 +265,16 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
   void dispose() { widget.room.disconnect(); super.dispose(); }
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(widget.title)),
+    appBar: AppBar(
+      title: Text(widget.title),
+      actions: [
+        IconButton(
+          tooltip: 'إرسال هدية',
+          onPressed: sendGift,
+          icon: const Icon(Icons.card_giftcard),
+        ),
+      ],
+    ),
     body: Center(child: Padding(padding: const EdgeInsets.all(24),
       child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
         const Icon(Icons.graphic_eq, size: 88, color: Colors.amber), const SizedBox(height: 18),

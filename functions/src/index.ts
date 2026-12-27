@@ -644,3 +644,132 @@ export const setRoomSpeaker = onCall(async (request) => {
   });
   return { success: true, enabled };
 });
+
+
+const lavoraGiftCatalog = [
+  { id: "rose", name: "وردة", coins: 10 },
+  { id: "heart", name: "قلب", coins: 50 },
+  { id: "diamond", name: "ماسة", coins: 100 }
+];
+
+export const getGiftCatalog = onCall(async (request) => {
+  const uid = requireUid(request);
+  await requireActiveUser(uid);
+  return { gifts: lavoraGiftCatalog };
+});
+
+export const getWalletSummary = onCall(async (request) => {
+  const uid = requireUid(request);
+  await requireActiveUser(uid);
+  const walletSnap = await db.collection("wallets").doc(uid).get();
+  const ledgerSnap = await db.collection("walletTransactions")
+    .where("uid", "==", uid)
+    .orderBy("createdAt", "desc")
+    .limit(25)
+    .get();
+  const wallet = walletSnap.data() ?? {};
+  return {
+    coins: Number(wallet.coins ?? 0),
+    hostEarningsCoins: Number(wallet.hostEarningsCoins ?? 0),
+    agencyCommissions: Number(wallet.agencyCommissions ?? 0),
+    transactions: ledgerSnap.docs.map((doc) => {
+      const data = doc.data();
+      const createdAt = data.createdAt;
+      return {
+        id: doc.id,
+        type: String(data.type ?? ""),
+        description: String(data.description ?? ""),
+        coinsDelta: Number(data.coinsDelta ?? 0),
+        earningsDelta: Number(data.earningsDelta ?? 0),
+        createdAt: createdAt && typeof createdAt.toDate === "function"
+          ? createdAt.toDate().toISOString() : null
+      };
+    })
+  };
+});
+
+export const sendRoomGift = onCall(async (request) => {
+  const senderUid = requireUid(request);
+  await requireActiveUser(senderUid);
+  const roomId = String(request.data?.roomId ?? "").trim();
+  const giftId = String(request.data?.giftId ?? "").trim();
+  const requestId = String(request.data?.requestId ?? "").trim();
+  if (!roomId || !requestId || !/^[A-Za-z0-9_-]{8,100}$/.test(requestId)) {
+    throw new HttpsError("invalid-argument", "بيانات إرسال الهدية غير صالحة.");
+  }
+  const gift = lavoraGiftCatalog.find((item) => item.id === giftId);
+  if (!gift) throw new HttpsError("not-found", "هذه الهدية غير متاحة.");
+
+  const roomRef = db.collection("rooms").doc(roomId);
+  const senderWalletRef = db.collection("wallets").doc(senderUid);
+  const requestRef = db.collection("giftRequests").doc(senderUid + "_" + requestId);
+
+  const result = await db.runTransaction(async (transaction) => {
+    const roomSnap = await transaction.get(roomRef);
+    const senderWalletSnap = await transaction.get(senderWalletRef);
+    const requestSnap = await transaction.get(requestRef);
+    if (requestSnap.exists) {
+      return { success: true, duplicate: true, giftName: gift.name };
+    }
+    if (!roomSnap.exists || roomSnap.data()?.status !== "open") {
+      throw new HttpsError("not-found", "الغرفة غير موجودة أو مغلقة.");
+    }
+    const recipientUid = String(roomSnap.data()?.hostUid ?? "");
+    if (!recipientUid || recipientUid === senderUid) {
+      throw new HttpsError("failed-precondition", "لا يمكنك إرسال هدية إلى نفسك.");
+    }
+    const recipientWalletRef = db.collection("wallets").doc(recipientUid);
+    const recipientUserRef = db.collection("users").doc(recipientUid);
+    const recipientUserSnap = await transaction.get(recipientUserRef);
+    const recipientWalletSnap = await transaction.get(recipientWalletRef);
+    if (!recipientUserSnap.exists || recipientUserSnap.data()?.accountStatus !== "active") {
+      throw new HttpsError("failed-precondition", "مضيف الغرفة غير نشط.");
+    }
+    const currentCoins = Number(senderWalletSnap.data()?.coins ?? 0);
+    if (currentCoins < gift.coins) {
+      throw new HttpsError("failed-precondition", "رصيدك من الكوينز غير كافٍ لإرسال هذه الهدية.");
+    }
+    const eventRef = db.collection("giftEvents").doc();
+    const senderLedgerRef = db.collection("walletTransactions").doc();
+    const recipientLedgerRef = db.collection("walletTransactions").doc();
+
+    transaction.set(senderWalletRef, {
+      uid: senderUid,
+      coins: FieldValue.increment(-gift.coins),
+      updatedAt: FieldValue.serverTimestamp()
+    }, { merge: true });
+    transaction.set(recipientWalletRef, {
+      uid: recipientUid,
+      hostEarningsCoins: FieldValue.increment(gift.coins),
+      updatedAt: FieldValue.serverTimestamp()
+    }, { merge: true });
+    transaction.create(eventRef, {
+      roomId, senderUid, recipientUid, giftId: gift.id,
+      giftName: gift.name, coins: gift.coins,
+      createdAt: FieldValue.serverTimestamp()
+    });
+    transaction.create(senderLedgerRef, {
+      uid: senderUid, type: "gift_sent",
+      description: "إرسال " + gift.name,
+      coinsDelta: -gift.coins, earningsDelta: 0,
+      eventId: eventRef.id, createdAt: FieldValue.serverTimestamp()
+    });
+    transaction.create(recipientLedgerRef, {
+      uid: recipientUid, type: "gift_received",
+      description: "استلام " + gift.name,
+      coinsDelta: 0, earningsDelta: gift.coins,
+      eventId: eventRef.id, createdAt: FieldValue.serverTimestamp()
+    });
+    transaction.create(requestRef, {
+      senderUid, roomId, eventId: eventRef.id,
+      createdAt: FieldValue.serverTimestamp()
+    });
+    transaction.update(roomRef, {
+      giftCount: FieldValue.increment(1),
+      giftCoinsTotal: FieldValue.increment(gift.coins),
+      updatedAt: FieldValue.serverTimestamp()
+    });
+    return { success: true, duplicate: false, giftName: gift.name, coinsSpent: gift.coins };
+  });
+  return result;
+});
