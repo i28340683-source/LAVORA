@@ -135,6 +135,43 @@ class _AgenciesPageState extends State<AgenciesPage> {
     }
   }
 
+  Future<void> removeMember(String targetUid) async {
+    final agency = ownAgency;
+    if (agency == null) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('إزالة عضو من الوكالة'),
+        content: const Text('هل تريد إزالة هذا المستخدم من الوكالة؟'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('إلغاء')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('إزالة')),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    setState(() => working = true);
+    try {
+      await FirebaseFunctions.instance.httpsCallable('removeAgencyMember').call({
+        'agencyId': agency['id'],
+        'targetUid': targetUid,
+      });
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('تمت إزالة العضو من الوكالة.')),
+      );
+      await loadDashboard();
+    } on FirebaseFunctionsException catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.message ?? 'تعذرت إزالة العضو.')),
+      );
+    } finally {
+      if (mounted) setState(() => working = false);
+    }
+  }
+
   String positionLabel(String value) {
     switch (value) {
       case 'owner': return 'مالك الوكالة';
@@ -223,7 +260,18 @@ class _AgenciesPageState extends State<AgenciesPage> {
                             title: Text((member['displayName'] as String).isEmpty
                                 ? 'مستخدم بدون اسم' : member['displayName'] as String),
                             subtitle: Text(positionLabel((member['agencyRole'] ?? 'host').toString())),
-                            trailing: const Icon(Icons.verified_user_outlined),
+                            trailing: (dashboard['canManageMembers'] == true &&
+                                    member['uid'] != ownAgency?['ownerUid'] &&
+                                    (member['agencyRole'] != 'manager' ||
+                                        dashboard['canManageManagers'] == true))
+                                ? IconButton(
+                                    tooltip: 'إزالة من الوكالة',
+                                    onPressed: working
+                                        ? null
+                                        : () => removeMember((member['uid'] ?? '').toString()),
+                                    icon: const Icon(Icons.person_remove_alt_1),
+                                  )
+                                : const Icon(Icons.verified_user_outlined),
                           ),
                         )),
                       ] else if (dashboard['canCreate'] != true) ...[
