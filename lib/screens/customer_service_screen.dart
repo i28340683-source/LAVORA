@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'support_inbox_screen.dart';
 
 class CustomerServicePage extends StatelessWidget {
   const CustomerServicePage({super.key});
@@ -114,6 +115,15 @@ class CustomerServicePage extends StatelessWidget {
                 ),
                 const SizedBox(height: 18),
                 const _SupportRequestForm(),
+                const SizedBox(height: 14),
+                OutlinedButton.icon(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const SupportInboxPage()),
+                  ),
+                  icon: const Icon(Icons.inbox_outlined),
+                  label: const Text('صندوق موظفي خدمة العملاء'),
+                  style: OutlinedButton.styleFrom(foregroundColor: _teal),
+                ),
                 const SizedBox(height: 20),
                 Text(
                   'LAVORA • صوتك يجمعنا',
