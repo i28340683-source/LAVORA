@@ -24,8 +24,14 @@ jobs:
       - name: إزالة اختبار Flutter الافتراضي غير المطابق للتطبيق
         run: rm -f test/widget_test.dart
 
-      - name: تثبيت المكتبات
+      - name: تثبيت مكتبات Flutter
         run: flutter pub get
+
+      - name: فحص وبناء خدمات الخادم
+        run: |
+          cd functions
+          npm install
+          npm run build
 
       - name: فحص المشروع
         run: flutter analyze --no-fatal-infos --no-fatal-warnings
