@@ -257,6 +257,16 @@ export const claimDailyReward = onCall(async (request) => {
         coins: FieldValue.increment(reward.amount ?? 0),
         updatedAt: FieldValue.serverTimestamp()
       }, { merge: true });
+      const ledgerRef = db.collection("walletTransactions").doc();
+      transaction.create(ledgerRef, {
+        uid,
+        type: "daily_reward",
+        description: "مكافأة تسجيل الدخول اليومي",
+        coinsDelta: reward.amount ?? 0,
+        earningsDelta: 0,
+        claimId: claimRef.id,
+        createdAt: FieldValue.serverTimestamp()
+      });
     } else {
       const inventoryKey = reward.type === "frame" ? "frames" : "entrances";
       transaction.update(userRef, {

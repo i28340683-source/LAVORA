@@ -268,11 +268,12 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
     appBar: AppBar(
       title: Text(widget.title),
       actions: [
-        IconButton(
-          tooltip: 'إرسال هدية',
-          onPressed: sendGift,
-          icon: const Icon(Icons.card_giftcard),
-        ),
+        if (!widget.isHost)
+          IconButton(
+            tooltip: 'إرسال هدية',
+            onPressed: sendGift,
+            icon: const Icon(Icons.card_giftcard),
+          ),
       ],
     ),
     body: Center(child: Padding(padding: const EdgeInsets.all(24),
