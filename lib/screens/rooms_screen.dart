@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -149,19 +150,65 @@ class _LiveRoomPage extends StatefulWidget {
 class _LiveRoomPageState extends State<_LiveRoomPage> {
   bool microphoneOn = false;
   bool leaving = false;
+  Timer? micRewardHeartbeat;
+  bool micRewardSessionStarted = false;
+
+  Future<void> _stopMicRewardSession() async {
+    micRewardHeartbeat?.cancel();
+    micRewardHeartbeat = null;
+    if (!micRewardSessionStarted) return;
+    micRewardSessionStarted = false;
+    try {
+      await FirebaseFunctions.instance.httpsCallable('stopMicRewardSession').call();
+    } catch (_) {}
+  }
+
   Future<void> toggleMicrophone() async {
     final next = !microphoneOn;
     try {
       await widget.room.localParticipant?.setMicrophoneEnabled(next);
+      if (next && widget.isHost) {
+        try {
+          await FirebaseFunctions.instance.httpsCallable('startMicRewardSession')
+              .call({'roomId': widget.roomId});
+          micRewardSessionStarted = true;
+          micRewardHeartbeat?.cancel();
+          micRewardHeartbeat = Timer.periodic(const Duration(seconds: 60), (_) async {
+            if (!micRewardSessionStarted || !microphoneOn) return;
+            try {
+              final result = await FirebaseFunctions.instance
+                  .httpsCallable('heartbeatMicRewardSession').call();
+              final data = Map<String, dynamic>.from(result.data as Map);
+              if (data['rewardedNow'] == true && mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('مبروك! حصلت على 50,000 كوينز لإكمال ساعتين مايك اليوم.')));
+              }
+            } catch (_) {}
+          });
+        } catch (_) {
+          await widget.room.localParticipant?.setMicrophoneEnabled(false);
+          if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('تعذر بدء احتساب ساعات المايك.')));
+          return;
+        }
+      } else if (!next && widget.isHost) {
+        await _stopMicRewardSession();
+      }
       if (mounted) setState(() => microphoneOn = next);
     } catch (_) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تعذر تشغيل الميكروفون. تحقق من الإذن.')));
+        const SnackBar(content: Text('تعذر تغيير حالة الميكروفون. تحقق من الإذن.')));
     }
   }
+
   Future<void> leave() async {
     if (leaving) return;
     setState(() => leaving = true);
+    if (microphoneOn) {
+      try { await widget.room.localParticipant?.setMicrophoneEnabled(false); } catch (_) {}
+      microphoneOn = false;
+    }
+    await _stopMicRewardSession();
     await widget.room.disconnect();
     if (mounted) Navigator.pop(context);
   }
@@ -262,7 +309,7 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
     }
   }
   @override
-  void dispose() { widget.room.disconnect(); super.dispose(); }
+  void dispose() { micRewardHeartbeat?.cancel(); widget.room.disconnect(); super.dispose(); }
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
