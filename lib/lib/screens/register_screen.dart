@@ -1,7 +1,6 @@
-
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import '../invite_service.dart';
+import '../invitation_service.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -19,14 +18,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   Future<void> register() async {
     if (email.text.trim().isEmpty || password.text.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('أدخل البريد الإلكتروني وكلمة المرور')),
+      );
       return;
     }
 
     setState(() => loading = true);
 
     try {
-      final result = await FirebaseAuth.instance
-          .createUserWithEmailAndPassword(
+      final result = await FirebaseAuth.instance.createUserWithEmailAndPassword(
         email: email.text.trim(),
         password: password.text,
       );
@@ -36,14 +37,18 @@ class _RegisterScreenState extends State<RegisterScreen> {
       await InvitationService().createInvitationCode(uid);
 
       if (inviteCode.text.trim().isNotEmpty) {
-        await InvitationService()
-            .applyInvitationCode(inviteCode.text.trim());
+        await InvitationService().applyInvitationCode(inviteCode.text.trim());
       }
 
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('تم إنشاء الحساب بنجاح')),
+      );
+    } on FirebaseAuthException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('تعذر التسجيل: ${e.message ?? e.code}')),
       );
     } catch (e) {
       if (mounted) {
@@ -74,6 +79,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           children: [
             TextField(
               controller: email,
+              keyboardType: TextInputType.emailAddress,
               decoration: const InputDecoration(
                 labelText: 'البريد الإلكتروني',
               ),
