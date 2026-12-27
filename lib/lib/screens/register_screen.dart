@@ -17,62 +17,66 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final inviteCode = TextEditingController();
   bool loading = false;
 
+  void showMessage(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
+    );
+  }
+
   Future<void> register() async {
     if (!widget.firebaseReady) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('إعداد Firebase غير مكتمل بعد.')),
-      );
+      showMessage('إعداد Firebase غير مكتمل بعد.');
       return;
     }
-    if (email.text.trim().isEmpty || password.text.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('أدخل البريد الإلكتروني وكلمة المرور')),
-      );
+
+    final normalizedEmail = email.text.trim();
+    final normalizedInviteCode = inviteCode.text.trim().toUpperCase();
+
+    if (normalizedEmail.isEmpty || password.text.isEmpty) {
+      showMessage('أدخل البريد الإلكتروني وكلمة المرور');
       return;
     }
     if (password.text.length < 6) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('كلمة المرور يجب أن تكون 6 أحرف على الأقل')),
-      );
+      showMessage('كلمة المرور يجب أن تكون 6 أحرف على الأقل');
       return;
     }
 
     setState(() => loading = true);
     try {
+      // Check the invitation first so an invalid code cannot create an
+      // Authentication account without a matching user profile.
+      await InvitationService().validateInvitationCode(normalizedInviteCode);
+
       final result = await FirebaseAuth.instance.createUserWithEmailAndPassword(
-        email: email.text.trim(),
+        email: normalizedEmail,
         password: password.text,
       );
       final uid = result.user!.uid;
+
       await FirebaseFirestore.instance.collection('users').doc(uid).set({
         'uid': uid,
-        'email': email.text.trim(),
+        'email': normalizedEmail,
         'role': 'user',
         'accountStatus': 'active',
         'createdAt': FieldValue.serverTimestamp(),
+        'inviteCode': InvitationService().generateCode(uid),
         'invitedCount': 0,
         'invitationRewards': 0,
       });
-      await InvitationService().createInvitationCode(uid);
-      if (inviteCode.text.trim().isNotEmpty) {
-        await InvitationService().applyInvitationCode(inviteCode.text.trim());
+
+      if (normalizedInviteCode.isNotEmpty) {
+        await InvitationService().applyInvitationCode(normalizedInviteCode);
       }
+
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تم إنشاء الحساب بنجاح')),
-      );
+      showMessage('تم إنشاء الحساب بنجاح');
       Navigator.pop(context);
     } on FirebaseAuthException catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.message ?? ('تعذر التسجيل: ' + e.code))),
-      );
-    } catch (_) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('تعذر إكمال التسجيل. حاول مرة أخرى.')),
-        );
-      }
+      showMessage(e.message ?? ('تعذر التسجيل: ' + e.code));
+    } catch (e) {
+      final message = e.toString().replaceFirst('Exception: ', '');
+      showMessage(message.isEmpty ? 'تعذر إكمال التسجيل. حاول مرة أخرى.' : message);
     } finally {
       if (mounted) setState(() => loading = false);
     }
@@ -105,6 +109,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
             TextField(
               controller: email,
               keyboardType: TextInputType.emailAddress,
+              autocorrect: false,
               decoration: const InputDecoration(labelText: 'البريد الإلكتروني'),
             ),
             const SizedBox(height: 12),
@@ -116,6 +121,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
             const SizedBox(height: 20),
             TextField(
               controller: inviteCode,
+              textCapitalization: TextCapitalization.characters,
               decoration: const InputDecoration(
                 labelText: 'رمز الدعوة (اختياري)',
                 hintText: 'مثال LAV-82741',
