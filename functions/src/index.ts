@@ -95,6 +95,85 @@ export const validateInvitationCode = onCall(async (request) => {
   return { valid: !matches.empty };
 });
 
+
+type LavoraRole = "owner" | "superAdmin" | "admin" | "bd" | "customerService" | "user";
+
+export const setUserRole = onCall(async (request) => {
+  const actorUid = requireUid(request);
+  await requireActiveUser(actorUid);
+  const targetUid = String(request.data?.targetUid ?? "").trim();
+  const newRole = String(request.data?.role ?? "") as LavoraRole;
+  const validRoles: LavoraRole[] = ["owner", "superAdmin", "admin", "bd", "customerService", "user"];
+  if (!targetUid || !validRoles.includes(newRole) || newRole === "owner") {
+    throw new HttpsError("invalid-argument", "بيانات الترقية غير صالحة.");
+  }
+  if (targetUid === actorUid) {
+    throw new HttpsError("failed-precondition", "لا يمكنك تغيير رتبتك بنفسك.");
+  }
+
+  const actor = (await db.collection("users").doc(actorUid).get()).data();
+  const actorRole = actor?.role as LavoraRole;
+  const allowed =
+    actorRole === "owner" ||
+    (actorRole === "superAdmin" && ["admin", "bd", "customerService", "user"].includes(newRole)) ||
+    (actorRole === "admin" && ["bd", "user"].includes(newRole));
+  if (!allowed) {
+    throw new HttpsError("permission-denied", "ليست لديك صلاحية منح هذه الرتبة.");
+  }
+
+  const targetRef = db.collection("users").doc(targetUid);
+  await db.runTransaction(async (transaction) => {
+    const target = await transaction.get(targetRef);
+    if (!target.exists) throw new HttpsError("not-found", "المستخدم غير موجود.");
+    const oldRole = String(target.data()?.role ?? "user");
+    transaction.update(targetRef, { role: newRole, roleUpdatedAt: FieldValue.serverTimestamp(), roleUpdatedBy: actorUid });
+    const auditRef = db.collection("adminAuditLogs").doc();
+    transaction.create(auditRef, {
+      action: "role_changed",
+      actorUid,
+      targetUid,
+      oldRole,
+      newRole,
+      createdAt: FieldValue.serverTimestamp()
+    });
+  });
+  return { success: true };
+});
+
+export const setCustomerServiceBadge = onCall(async (request) => {
+  const actorUid = requireUid(request);
+  await requireActiveUser(actorUid);
+  const actor = (await db.collection("users").doc(actorUid).get()).data();
+  if (!["owner", "superAdmin"].includes(String(actor?.role))) {
+    throw new HttpsError("permission-denied", "هذه الصلاحية لصاحب التطبيق وSuper Admin فقط.");
+  }
+
+  const targetUid = String(request.data?.targetUid ?? "").trim();
+  const enabled = request.data?.enabled;
+  if (!targetUid || typeof enabled !== "boolean") {
+    throw new HttpsError("invalid-argument", "بيانات شارة خدمة العملاء غير صالحة.");
+  }
+  const targetRef = db.collection("users").doc(targetUid);
+  await db.runTransaction(async (transaction) => {
+    const target = await transaction.get(targetRef);
+    if (!target.exists) throw new HttpsError("not-found", "المستخدم غير موجود.");
+    transaction.set(targetRef, {
+      badges: { customerService: enabled },
+      badgeUpdatedAt: FieldValue.serverTimestamp(),
+      badgeUpdatedBy: actorUid
+    }, { merge: true });
+    const auditRef = db.collection("adminAuditLogs").doc();
+    transaction.create(auditRef, {
+      action: "customer_service_badge_changed",
+      actorUid,
+      targetUid,
+      enabled,
+      createdAt: FieldValue.serverTimestamp()
+    });
+  });
+  return { success: true };
+});
+
 export const createRoom = onCall(async (request) => {
   const uid = requireUid(request);
   const user = await requireActiveUser(uid);
