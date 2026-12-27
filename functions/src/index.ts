@@ -217,7 +217,7 @@ export const dailyRewardStatus = onCall(async (request) => {
   const lastDay = typeof user.dailyRewardLastClaimDate === "string" ? user.dailyRewardLastClaimDate : "";
   const claimedToday = lastDay === today;
   const streak = Number(user.dailyRewardStreak ?? 0);
-  const nextStreak = lastDay === previousUtcDay(today) ? streak + 1 : 1;
+  const nextStreak = claimedToday ? streak : (lastDay === previousUtcDay(today) ? streak + 1 : 1);
   return {
     claimedToday,
     streak,
