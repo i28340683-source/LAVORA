@@ -1,5 +1,5 @@
 import { initializeApp } from "firebase-admin/app";
-import { getFirestore, FieldValue } from "firebase-admin/firestore";
+import { getFirestore, FieldValue, type DocumentReference } from "firebase-admin/firestore";
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { defineSecret } from "firebase-functions/params";
 import { AccessToken } from "livekit-server-sdk";
@@ -35,7 +35,7 @@ export const completeRegistration = onCall(async (request) => {
   }
 
   const code = String(request.data?.code ?? "").trim().toUpperCase();
-  let inviterRef: FirebaseFirestore.DocumentReference | null = null;
+  let inviterRef: DocumentReference | null = null;
   if (code) {
     if (code.length > 32) {
       throw new HttpsError("invalid-argument", "رمز الدعوة غير صالح.");
@@ -93,51 +93,6 @@ export const validateInvitationCode = onCall(async (request) => {
     .limit(1)
     .get();
   return { valid: !matches.empty };
-});
-
-export const applyInvitationCode = onCall(async (request) => {
-  const uid = requireUid(request);
-  await requireActiveUser(uid);
-  const code = String(request.data?.code ?? "").trim().toUpperCase();
-  if (!code || code.length > 32) {
-    throw new HttpsError("invalid-argument", "رمز الدعوة غير صالح.");
-  }
-
-  const matches = await db.collection("users")
-    .where("inviteCode", "==", code)
-    .limit(1)
-    .get();
-  if (matches.empty) {
-    throw new HttpsError("not-found", "رمز الدعوة غير صحيح.");
-  }
-
-  const inviterRef = matches.docs[0].ref;
-  const inviteeRef = db.collection("users").doc(uid);
-  if (inviterRef.id === uid) {
-    throw new HttpsError("failed-precondition", "لا يمكنك استخدام رمزك الخاص.");
-  }
-
-  await db.runTransaction(async (transaction) => {
-    const invitee = await transaction.get(inviteeRef);
-    const inviter = await transaction.get(inviterRef);
-    if (!invitee.exists || !inviter.exists) {
-      throw new HttpsError("not-found", "الحساب غير موجود.");
-    }
-    if (invitee.data()?.invitedBy) {
-      throw new HttpsError("already-exists", "تم استخدام رمز دعوة مسبقاً.");
-    }
-    if (inviter.data()?.accountStatus !== "active") {
-      throw new HttpsError("failed-precondition", "حساب صاحب الدعوة غير نشط.");
-    }
-    transaction.update(inviteeRef, {
-      invitedBy: inviterRef.id,
-      invitationCodeUsed: code
-    });
-    transaction.update(inviterRef, {
-      invitedCount: FieldValue.increment(1)
-    });
-  });
-  return { success: true };
 });
 
 export const createRoom = onCall(async (request) => {
