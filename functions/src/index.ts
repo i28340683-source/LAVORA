@@ -773,3 +773,52 @@ export const sendRoomGift = onCall(async (request) => {
   });
   return result;
 });
+
+
+export const removeAgencyMember = onCall(async (request) => {
+  const actorUid = requireUid(request);
+  const actor = await requireActiveUser(actorUid);
+  const agencyId = String(request.data?.agencyId ?? "").trim();
+  const targetUid = String(request.data?.targetUid ?? "").trim();
+  if (!agencyId || !targetUid || targetUid === actorUid) {
+    throw new HttpsError("invalid-argument", "بيانات إزالة العضو غير صالحة.");
+  }
+  const agencyRef = db.collection("agencies").doc(agencyId);
+  const targetRef = db.collection("users").doc(targetUid);
+  await db.runTransaction(async (transaction) => {
+    const agencySnap = await transaction.get(agencyRef);
+    const targetSnap = await transaction.get(targetRef);
+    if (!agencySnap.exists || !targetSnap.exists ||
+        String(targetSnap.data()?.agencyId ?? "") !== agencyId) {
+      throw new HttpsError("not-found", "العضو غير موجود في هذه الوكالة.");
+    }
+    const agency = agencySnap.data()!;
+    const target = targetSnap.data()!;
+    const actorIsGlobalAdmin = agencyAdminRoles.includes(String(actor.role));
+    const actorIsOwner = agency.ownerUid === actorUid;
+    const actorIsManager = actor.agencyId === agencyId && actor.agencyRole === "manager";
+    if (!actorIsGlobalAdmin && !actorIsOwner &&
+        !(actorIsManager && target.agencyRole === "host")) {
+      throw new HttpsError("permission-denied", "ليست لديك صلاحية إزالة هذا العضو.");
+    }
+    if (targetUid === String(agency.ownerUid ?? "")) {
+      throw new HttpsError("failed-precondition", "لا يمكن إزالة مالك الوكالة.");
+    }
+    transaction.update(targetRef, {
+      agencyId: FieldValue.delete(),
+      agencyRole: FieldValue.delete(),
+      agencyJoinedAt: FieldValue.delete(),
+      agencyAddedBy: FieldValue.delete()
+    });
+    transaction.update(agencyRef, {
+      memberCount: FieldValue.increment(-1),
+      updatedAt: FieldValue.serverTimestamp()
+    });
+    const auditRef = db.collection("adminAuditLogs").doc();
+    transaction.create(auditRef, {
+      action: "agency_member_removed", actorUid, targetUid, agencyId,
+      createdAt: FieldValue.serverTimestamp()
+    });
+  });
+  return { success: true };
+});
