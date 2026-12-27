@@ -41,13 +41,23 @@ Room documents use `rooms/{roomId}` with `hostUid`, `title`, `status` and
 `speakers`. The host receives publish permission; listeners receive subscribe-only
 tokens unless a trusted server operation adds them to the speakers list.
 
-## 3. Important items not yet wired into the Flutter screens
+## 3. Initial owner account
+
+After Firebase is configured and you create your own account in LAVORA, open Firebase
+Console -> Firestore Database -> `users` -> the document whose ID is your Firebase
+Authentication UID. Change only its `role` field to `owner`. Do not share your UID,
+password, API secrets or screenshots containing credentials publicly. This one-time
+manual bootstrap is required because no account is automatically made owner.
+Afterwards, use the protected `setUserRole` callable function for role changes.
+The `setCustomerServiceBadge` function is limited to owner and Super Admin accounts.
+
+## 4. Important items not yet wired into the Flutter screens
 
 - FlutterFire initialization and generated platform configuration.
 - UI for creating, listing, joining and leaving rooms, plus LiveKit connection,
   microphone permissions and speaker-seat moderation.
 - User profile editing and image upload with Storage rules.
-- Server-authorized administration, role changes, customer-service badge and audit log.
+- The backend now includes server-authorized role promotion, customer-service badge assignment/removal, and audit logs. The Flutter administration screens still need to be built and connected to these functions.
 - Agency hierarchy and commission ledger.
 - Gifts, coin purchases, withdrawals and provider webhooks.
 - Content moderation, reporting and account suspension.
@@ -57,7 +67,7 @@ and approved before real-money balances or withdrawals can be enabled. Do not st
 or credit wallet balances from the client app. Production money movement must be
 implemented with server-verified provider webhooks and immutable transaction records.
 
-## 4. Build status
+## 5. Build status
 
 A successful Flutter APK build only proves that the Flutter project compiles. It does
 not prove Firebase credentials, LiveKit connectivity, payment processing or production
