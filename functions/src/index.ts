@@ -463,6 +463,7 @@ export const getAgencyDashboard = onCall(async (request) => {
     return {
       canCreate: true,
       canManageMembers: true,
+      canManageManagers: true,
       agencies: snapshot.docs.map((doc) => ({
         id: doc.id,
         name: String(doc.data().name ?? ""),
@@ -477,7 +478,7 @@ export const getAgencyDashboard = onCall(async (request) => {
 
   const agencyId = String(user.agencyId ?? "");
   if (!agencyId) {
-    return { canCreate: false, canManageMembers: false, agencies: [], agency: null, members: [] };
+    return { canCreate: false, canManageMembers: false, canManageManagers: false, agencies: [], agency: null, members: [] };
   }
   const agencySnap = await db.collection("agencies").doc(agencyId).get();
   if (!agencySnap.exists || agencySnap.data()?.status !== "active") {
@@ -490,6 +491,7 @@ export const getAgencyDashboard = onCall(async (request) => {
   return {
     canCreate: false,
     canManageMembers,
+    canManageManagers: agency.ownerUid === uid,
     agencies: [],
     agency: {
       id: agencySnap.id,
@@ -524,6 +526,9 @@ export const createAgency = onCall(async (request) => {
     const freshActor = await transaction.get(actorRef);
     if (!freshActor.exists || freshActor.data()?.accountStatus !== "active") {
       throw new HttpsError("permission-denied", "الحساب غير نشط.");
+    }
+    if (freshActor.data()?.agencyId) {
+      throw new HttpsError("already-exists", "حسابك مرتبط بوكالة حالياً.");
     }
     transaction.create(agencyRef, {
       name, code, ownerUid: uid, status: "active",
