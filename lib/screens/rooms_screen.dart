@@ -309,7 +309,7 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
     }
   }
   @override
-  void dispose() { micRewardHeartbeat?.cancel(); widget.room.disconnect(); super.dispose(); }
+  void dispose() { micRewardHeartbeat?.cancel(); unawaited(_stopMicRewardSession()); widget.room.disconnect(); super.dispose(); }
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
