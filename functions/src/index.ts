@@ -26,6 +26,63 @@ async function requireActiveUser(uid: string) {
 }
 
 
+
+export const completeRegistration = onCall(async (request) => {
+  const uid = requireUid(request);
+  const authEmail = request.auth?.token.email;
+  if (typeof authEmail !== "string" || !authEmail) {
+    throw new HttpsError("failed-precondition", "يجب تأكيد البريد الإلكتروني.");
+  }
+
+  const code = String(request.data?.code ?? "").trim().toUpperCase();
+  let inviterRef: FirebaseFirestore.DocumentReference | null = null;
+  if (code) {
+    if (code.length > 32) {
+      throw new HttpsError("invalid-argument", "رمز الدعوة غير صالح.");
+    }
+    const matches = await db.collection("users")
+      .where("inviteCode", "==", code)
+      .limit(1)
+      .get();
+    if (matches.empty) {
+      throw new HttpsError("not-found", "رمز الدعوة غير صحيح.");
+    }
+    inviterRef = matches.docs[0].ref;
+    if (inviterRef.id === uid) {
+      throw new HttpsError("failed-precondition", "لا يمكنك استخدام رمزك الخاص.");
+    }
+  }
+
+  const userRef = db.collection("users").doc(uid);
+  await db.runTransaction(async (transaction) => {
+    const existing = await transaction.get(userRef);
+    if (existing.exists) return;
+
+    if (inviterRef) {
+      const inviter = await transaction.get(inviterRef);
+      if (!inviter.exists || inviter.data()?.accountStatus !== "active") {
+        throw new HttpsError("failed-precondition", "صاحب رمز الدعوة غير نشط.");
+      }
+      transaction.update(inviterRef, {
+        invitedCount: FieldValue.increment(1)
+      });
+    }
+
+    transaction.create(userRef, {
+      uid,
+      email: authEmail,
+      role: "user",
+      accountStatus: "active",
+      createdAt: FieldValue.serverTimestamp(),
+      inviteCode: "LAV-" + uid.toUpperCase(),
+      invitedCount: 0,
+      invitationRewards: 0,
+      ...(inviterRef ? { invitedBy: inviterRef.id, invitationCodeUsed: code } : {})
+    });
+  });
+  return { success: true };
+});
+
 export const validateInvitationCode = onCall(async (request) => {
   const code = String(request.data?.code ?? "").trim().toUpperCase();
   if (!code || code.length > 32) {
