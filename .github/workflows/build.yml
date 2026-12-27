@@ -21,6 +21,9 @@ jobs:
       - name: إنشاء ملفات Android الأساسية
         run: flutter create --platforms=android .
 
+      - name: إزالة اختبار Flutter الافتراضي غير المطابق للتطبيق
+        run: rm -f test/widget_test.dart
+
       - name: تثبيت المكتبات
         run: flutter pub get
 
