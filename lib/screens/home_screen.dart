@@ -5,6 +5,7 @@ import 'rooms_screen.dart';
 import 'profile_screen.dart';
 import 'daily_reward_screen.dart';
 import 'admin_screen.dart';
+import 'customer_service_screen.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -36,6 +37,9 @@ class _HomePageState extends State<HomePage> {
         onAdmin: () => Navigator.of(context).push(
           MaterialPageRoute(builder: (_) => const AdminPage()),
         ),
+        onCustomerService: () => Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => const CustomerServicePage()),
+        ),
       ),
       const RoomsPage(),
       const ProfilePage(),
@@ -56,11 +60,12 @@ class _HomePageState extends State<HomePage> {
 }
 
 class _DashboardHome extends StatelessWidget {
-  const _DashboardHome({required this.onRooms, required this.onWallet, required this.onAgencies, required this.onAdmin});
+  const _DashboardHome({required this.onRooms, required this.onWallet, required this.onAgencies, required this.onAdmin, required this.onCustomerService});
   final VoidCallback onRooms;
   final VoidCallback onWallet;
   final VoidCallback onAgencies;
   final VoidCallback onAdmin;
+  final VoidCallback onCustomerService;
 
   @override
   Widget build(BuildContext context) {
@@ -158,6 +163,7 @@ class _DashboardHome extends StatelessWidget {
                 _ServiceTile(icon: Icons.account_balance_wallet_outlined, title: 'المحفظة', subtitle: 'الرصيد والمعاملات', onTap: onWallet, color: const Color(0xFF3E9B91)),
                 _ServiceTile(icon: Icons.groups_outlined, title: 'الوكالات', subtitle: 'الوكلاء والمشرفون', onTap: onAgencies, color: const Color(0xFFB77B48)),
                 _ServiceTile(icon: Icons.admin_panel_settings_outlined, title: 'الإدارة', subtitle: 'إدارة وصلاحيات', onTap: onAdmin, color: const Color(0xFF557FC2)),
+                _ServiceTile(icon: Icons.headset_mic_rounded, title: 'خدمة العملاء', subtitle: 'الدعم والمساعدة', onTap: onCustomerService, color: const Color(0xFF48BFAF)),
               ],
             ),
             const SizedBox(height: 18),
