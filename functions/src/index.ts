@@ -30,8 +30,17 @@ async function requireActiveUser(uid: string) {
 export const completeRegistration = onCall(async (request) => {
   const uid = requireUid(request);
   const authEmail = request.auth?.token.email;
-  if (typeof authEmail !== "string" || !authEmail) {
-    throw new HttpsError("failed-precondition", "يجب تأكيد البريد الإلكتروني.");
+  const authPhoneNumber = request.auth?.token.phone_number;
+  // Firebase phone authentication only issues this claim after SMS verification.
+  // Email accounts must have a verified email address before a profile is created.
+  const emailVerified = request.auth?.token.email_verified === true;
+  const hasVerifiedEmail = typeof authEmail === "string" && authEmail.length > 0 && emailVerified;
+  const hasVerifiedPhone = typeof authPhoneNumber === "string" && authPhoneNumber.length > 0;
+  if (!hasVerifiedEmail && !hasVerifiedPhone) {
+    throw new HttpsError(
+      "failed-precondition",
+      "يجب تأكيد البريد الإلكتروني أو رقم الهاتف قبل إنشاء الحساب."
+    );
   }
 
   const code = String(request.data?.code ?? "").trim().toUpperCase();
@@ -70,7 +79,8 @@ export const completeRegistration = onCall(async (request) => {
 
     transaction.create(userRef, {
       uid,
-      email: authEmail,
+      ...(hasVerifiedEmail ? { email: authEmail } : {}),
+      ...(hasVerifiedPhone ? { phoneNumber: authPhoneNumber } : {}),
       role: "user",
       accountStatus: "active",
       createdAt: FieldValue.serverTimestamp(),
