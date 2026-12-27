@@ -3,8 +3,13 @@ import 'package:flutter/material.dart';
 import 'package:lavora/lib/invitation_service.dart';
 
 class RegisterScreen extends StatefulWidget {
-  const RegisterScreen({super.key, required this.firebaseReady});
+  const RegisterScreen({
+    super.key,
+    required this.firebaseReady,
+    this.initialEmail = '',
+  });
   final bool firebaseReady;
+  final String initialEmail;
 
   @override
   State<RegisterScreen> createState() => _RegisterScreenState();
@@ -15,6 +20,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final password = TextEditingController();
   final inviteCode = TextEditingController();
   bool loading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    email.text = widget.initialEmail;
+  }
 
   void showMessage(String message) {
     if (!mounted) return;
@@ -54,9 +65,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
     try {
       await InvitationService().validateInvitationCode(normalizedInviteCode);
 
-      // If Auth account creation succeeded but the backend profile creation
-      // previously failed, reuse the signed-in account instead of trying to
-      // create the same email again. This makes registration safely retryable.
+      // Reuse an authenticated account if its backend profile still needs
+      // completion; do not try to create the same email a second time.
       if (existingUser == null) {
         await FirebaseAuth.instance.createUserWithEmailAndPassword(
           email: normalizedEmail,
@@ -113,11 +123,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
               decoration: const InputDecoration(labelText: 'البريد الإلكتروني'),
             ),
             const SizedBox(height: 12),
-            TextField(
-              controller: password,
-              obscureText: true,
-              decoration: const InputDecoration(labelText: 'كلمة المرور'),
-            ),
+            if (FirebaseAuth.instance.currentUser == null)
+              TextField(
+                controller: password,
+                obscureText: true,
+                decoration: const InputDecoration(labelText: 'كلمة المرور'),
+              ),
             const SizedBox(height: 20),
             TextField(
               controller: inviteCode,
