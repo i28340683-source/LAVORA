@@ -246,9 +246,10 @@ class _RegisterScreenState extends State<RegisterScreen>
                         ),
                       ),
                       const SizedBox(height: 12),
-                      if ((FirebaseAuth.instance.currentUser?.email ?? '')
-                              .toLowerCase() !=
-                          email.text.trim().toLowerCase())
+                      if (FirebaseAuth.instance.currentUser == null ||
+                          (FirebaseAuth.instance.currentUser?.email ?? '')
+                                  .toLowerCase() !=
+                              email.text.trim().toLowerCase())
                         TextField(
                           controller: password,
                           obscureText: true,
