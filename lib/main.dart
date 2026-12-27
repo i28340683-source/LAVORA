@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'lib/screens/login_screen.dart';
@@ -8,8 +9,12 @@ Future<void> main() async {
   try {
     await Firebase.initializeApp();
     firebaseReady = true;
-  } catch (_) {
-    // The app opens, but Firebase features remain unavailable until configured.
+  } on FirebaseException catch (error, stackTrace) {
+    debugPrint('LAVORA Firebase initialization failed: ${error.code} - ${error.message}');
+    debugPrintStack(stackTrace: stackTrace);
+  } catch (error, stackTrace) {
+    debugPrint('LAVORA startup configuration error: $error');
+    debugPrintStack(stackTrace: stackTrace);
   }
   runApp(LavoraApp(firebaseReady: firebaseReady));
 }
