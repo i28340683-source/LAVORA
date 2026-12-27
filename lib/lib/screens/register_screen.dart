@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import '../invitation_service.dart';
 
 class RegisterScreen extends StatefulWidget {
@@ -33,6 +34,18 @@ class _RegisterScreenState extends State<RegisterScreen> {
       );
 
       final uid = result.user!.uid;
+
+      // Create the user document before generating or applying invitation codes.
+      // InvitationService expects users/{uid} to exist.
+      await FirebaseFirestore.instance.collection('users').doc(uid).set({
+        'uid': uid,
+        'email': email.text.trim(),
+        'role': 'user',
+        'accountStatus': 'active',
+        'createdAt': FieldValue.serverTimestamp(),
+        'invitedCount': 0,
+        'invitationRewards': 0,
+      });
 
       await InvitationService().createInvitationCode(uid);
 
