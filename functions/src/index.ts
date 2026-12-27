@@ -192,6 +192,94 @@ export const setCustomerServiceBadge = onCall(async (request) => {
   return { success: true };
 });
 
+
+function utcDayKey(date = new Date()): string {
+  return date.toISOString().slice(0, 10);
+}
+
+function previousUtcDay(day: string): string {
+  const date = new Date(day + "T00:00:00.000Z");
+  date.setUTCDate(date.getUTCDate() - 1);
+  return utcDayKey(date);
+}
+
+function rewardForStreak(streak: number): { type: "coins" | "frame" | "entrance"; amount?: number; itemId?: string; label: string } {
+  const day = ((streak - 1) % 7) + 1;
+  if (day === 6) return { type: "entrance", itemId: "daily_entrance_01", label: "دخولية يومية" };
+  if (day === 7) return { type: "frame", itemId: "daily_frame_01", label: "إطار يومي" };
+  return { type: "coins", amount: day === 5 ? 25 : day * 5, label: "كوينز" };
+}
+
+export const dailyRewardStatus = onCall(async (request) => {
+  const uid = requireUid(request);
+  const user = await requireActiveUser(uid);
+  const today = utcDayKey();
+  const lastDay = typeof user.dailyRewardLastClaimDate === "string" ? user.dailyRewardLastClaimDate : "";
+  const claimedToday = lastDay === today;
+  const streak = Number(user.dailyRewardStreak ?? 0);
+  const nextStreak = lastDay === previousUtcDay(today) ? streak + 1 : 1;
+  return {
+    claimedToday,
+    streak,
+    nextStreak,
+    nextReward: rewardForStreak(nextStreak),
+    resetTimezone: "UTC"
+  };
+});
+
+export const claimDailyReward = onCall(async (request) => {
+  const uid = requireUid(request);
+  const today = utcDayKey();
+  const userRef = db.collection("users").doc(uid);
+  const walletRef = db.collection("wallets").doc(uid);
+  const claimRef = db.collection("dailyRewardClaims").doc(uid + "_" + today);
+
+  const result = await db.runTransaction(async (transaction) => {
+    const userSnap = await transaction.get(userRef);
+    const walletSnap = await transaction.get(walletRef);
+    const claimSnap = await transaction.get(claimRef);
+    if (!userSnap.exists || userSnap.data()?.accountStatus !== "active") {
+      throw new HttpsError("permission-denied", "الحساب غير نشط أو غير موجود.");
+    }
+    if (claimSnap.exists || userSnap.data()?.dailyRewardLastClaimDate === today) {
+      throw new HttpsError("already-exists", "لقد استلمت مكافأة اليوم. عُد غداً.");
+    }
+
+    const user = userSnap.data()!;
+    const lastDay = typeof user.dailyRewardLastClaimDate === "string" ? user.dailyRewardLastClaimDate : "";
+    const oldStreak = Number(user.dailyRewardStreak ?? 0);
+    const streak = lastDay === previousUtcDay(today) ? oldStreak + 1 : 1;
+    const reward = rewardForStreak(streak);
+
+    if (reward.type === "coins") {
+      transaction.set(walletRef, {
+        uid,
+        coins: FieldValue.increment(reward.amount ?? 0),
+        updatedAt: FieldValue.serverTimestamp()
+      }, { merge: true });
+    } else {
+      const inventoryKey = reward.type === "frame" ? "frames" : "entrances";
+      transaction.update(userRef, {
+        [`inventory.${inventoryKey}`]: FieldValue.arrayUnion(reward.itemId)
+      });
+    }
+
+    transaction.update(userRef, {
+      dailyRewardLastClaimDate: today,
+      dailyRewardStreak: streak
+    });
+    transaction.create(claimRef, {
+      uid,
+      day: today,
+      streak,
+      reward,
+      createdAt: FieldValue.serverTimestamp()
+    });
+    return { success: true, streak, reward, claimedToday: true };
+  });
+  return result;
+});
+
 export const createRoom = onCall(async (request) => {
   const uid = requireUid(request);
   const user = await requireActiveUser(uid);
