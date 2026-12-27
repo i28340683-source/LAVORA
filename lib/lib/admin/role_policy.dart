@@ -9,6 +9,7 @@ enum LavoraRole {
   admin,
   bd,
   customerService,
+  manager,
   user,
 }
 
@@ -97,6 +98,7 @@ class LavoraRolePolicy {
       return target == LavoraRole.admin ||
           target == LavoraRole.bd ||
           target == LavoraRole.customerService ||
+          target == LavoraRole.manager ||
           target == LavoraRole.user;
     }
 
@@ -119,6 +121,8 @@ class LavoraRolePolicy {
         return 'BD';
       case LavoraRole.customerService:
         return 'خدمة العملاء';
+      case LavoraRole.manager:
+        return 'Manager - مدير مساعد';
       case LavoraRole.user:
         return 'مستخدم';
     }
