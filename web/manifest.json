@@ -1,0 +1,14 @@
+{
+  "name": "LAVORA - لافورا",
+  "short_name": "LAVORA",
+  "description": "غرف صوتية اجتماعية مباشرة",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#10101A",
+  "theme_color": "#6C3BD1",
+  "orientation": "portrait",
+  "icons": [
+    { "src": "icons/lavora.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
