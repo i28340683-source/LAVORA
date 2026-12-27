@@ -112,7 +112,7 @@ class _RegisterScreenState extends State<RegisterScreen>
       return;
     }
     final phoneNumber = phone.text.trim().replaceAll(' ', '');
-    if (!RegExp(r'^\\+[1-9][0-9]{7,14}$').hasMatch(phoneNumber)) {
+    if (!RegExp(r'^\+[1-9][0-9]{7,14}$').hasMatch(phoneNumber)) {
       showMessage('اكتب الرقم مع رمز الدولة، مثال: +961XXXXXXXX.');
       return;
     }
