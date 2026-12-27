@@ -46,8 +46,15 @@ service cloud.firestore {
     }
     match /supportTickets/{ticketId} {
       allow create: if activeUser()
-        && request.resource.data.uid == request.auth.uid
         && request.resource.data.keys().hasOnly(['uid', 'subject', 'message', 'createdAt', 'status'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.subject is string
+        && request.resource.data.subject.size() >= 2
+        && request.resource.data.subject.size() <= 120
+        && request.resource.data.message is string
+        && request.resource.data.message.size() >= 2
+        && request.resource.data.message.size() <= 4000
+        && request.resource.data.createdAt is timestamp
         && request.resource.data.status == 'open';
       allow read, update, delete: if false;
     }
