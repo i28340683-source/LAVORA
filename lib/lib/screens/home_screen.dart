@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'rooms_screen.dart';
 import 'profile_screen.dart';
 import 'daily_reward_screen.dart';
+import 'admin_screen.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -32,7 +33,9 @@ class _HomePageState extends State<HomePage> {
         onRooms: () => setState(() => selectedIndex = 1),
         onWallet: () => openComingSoon('المحفظة', 'واجهة المحفظة قيد التجهيز. لن تظهر أرصدة أو عمليات مالية قبل ربط نظام مالي آمن.'),
         onAgencies: () => openComingSoon('الوكالات', 'واجهة الوكالات والمشرفين قيد التجهيز.'),
-        onAdmin: () => openComingSoon('لوحة الإدارة', 'سيتم إظهار أدوات الإدارة بحسب صلاحيات الحساب بعد إكمال التحقق من الصلاحيات على الخادم.'),
+        onAdmin: () => Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => const AdminPage()),
+        ),
       ),
       const RoomsPage(),
       const ProfilePage(),
