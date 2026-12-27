@@ -113,11 +113,11 @@ export const setUserRole = onCall(async (request) => {
 
   const actor = (await db.collection("users").doc(actorUid).get()).data();
   const actorRole = actor?.role as LavoraRole;
-  const allowed =
+  const canGrantRole =
     actorRole === "owner" ||
     (actorRole === "superAdmin" && ["admin", "bd", "customerService", "user"].includes(newRole)) ||
     (actorRole === "admin" && ["bd", "user"].includes(newRole));
-  if (!allowed) {
+  if (!canGrantRole) {
     throw new HttpsError("permission-denied", "ليست لديك صلاحية منح هذه الرتبة.");
   }
 
@@ -126,6 +126,14 @@ export const setUserRole = onCall(async (request) => {
     const target = await transaction.get(targetRef);
     if (!target.exists) throw new HttpsError("not-found", "المستخدم غير موجود.");
     const oldRole = String(target.data()?.role ?? "user");
+    const canManageTarget =
+      (actorRole === "owner" && oldRole !== "owner") ||
+      (actorRole === "superAdmin" &&
+        ["admin", "bd", "customerService", "user"].includes(oldRole)) ||
+      (actorRole === "admin" && ["bd", "user"].includes(oldRole));
+    if (!canManageTarget) {
+      throw new HttpsError("permission-denied", "لا يمكنك تعديل رتبة هذا المستخدم أو خفض صلاحياته.");
+    }
     transaction.update(targetRef, { role: newRole, roleUpdatedAt: FieldValue.serverTimestamp(), roleUpdatedBy: actorUid });
     const auditRef = db.collection("adminAuditLogs").doc();
     transaction.create(auditRef, {
