@@ -54,7 +54,7 @@ class _LoginScreenState extends State<LoginScreen> {
       if (!profile.exists) {
         // Recover accounts where Firebase Authentication succeeded but the
         // trusted backend profile creation did not finish.
-        Navigator.pushReplacement(
+        Navigator.push(
           context,
           MaterialPageRoute(
             builder: (_) => RegisterScreen(
@@ -78,7 +78,7 @@ class _LoginScreenState extends State<LoginScreen> {
       );
     } on FirebaseAuthException catch (e) {
       showMessage(e.message ?? ('تعذر تسجيل الدخول: ' + e.code));
-    } catch (e) {
+    } catch (_) {
       showMessage('تعذر التحقق من ملف الحساب. تحقق من اتصال Firebase ثم أعد المحاولة.');
     } finally {
       if (mounted) setState(() => loading = false);
