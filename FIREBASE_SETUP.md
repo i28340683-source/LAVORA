@@ -1,21 +1,24 @@
 # LAVORA backend setup
 
-This repository now contains a secure starter backend for Firebase Authentication,
+This repository contains a starter backend for Firebase Authentication,
 Cloud Firestore and LiveKit room access. It is not a production launch until the
 external projects below are created and configured.
 
 ## 1. Firebase project
 
-1. Create a Firebase project at https://console.firebase.google.com/.
-2. Register the Android application using the exact Android applicationId from
-   the generated `android/app/build.gradle` (or `build.gradle.kts`).
+1. Open the existing Firebase project `lavora-2b4b8` at https://console.firebase.google.com/.
+2. Register the Android application with this exact package name:
+   `com.lavora.lavora`.
+   The GitHub build workflow generates the Android project using this stable identifier.
 3. Register the iOS application using the exact bundle identifier when iOS is ready.
 4. Enable Email/Password in Authentication -> Sign-in method.
 5. Install FlutterFire CLI and run `flutterfire configure` from the Flutter project root.
+   Select project `lavora-2b4b8` and the Android app registered above.
    Commit the generated `lib/firebase_options.dart`; it contains public client
    configuration, not server credentials.
 6. Update `lib/main.dart` to initialize Firebase with
-   `DefaultFirebaseOptions.currentPlatform` from the generated file.
+   `DefaultFirebaseOptions.currentPlatform` from the generated file. Until this
+   file is added and initialization is updated, Firebase features are not connected.
 7. In Firebase Console, create the Firestore database and Storage bucket.
 8. Deploy rules and indexes with `firebase deploy --only firestore:rules,firestore:indexes`.
 
@@ -57,7 +60,7 @@ The `setCustomerServiceBadge` function is limited to owner and Super Admin accou
 - UI for creating, listing, joining and leaving rooms, plus LiveKit connection,
   microphone permissions and speaker-seat moderation.
 - User profile editing and image upload with Storage rules.
-- The backend now includes server-authorized role promotion, customer-service badge assignment/removal, and audit logs. The Flutter administration screens still need to be built and connected to these functions.
+- Administration screens connected to role promotion and customer-service badge functions.
 - Agency hierarchy and commission ledger.
 - Gifts, coin purchases, withdrawals and provider webhooks.
 - Content moderation, reporting and account suspension.
