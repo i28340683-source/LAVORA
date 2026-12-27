@@ -438,6 +438,28 @@ export const getAgencyDashboard = onCall(async (request) => {
   if (canCreate) {
     const snapshot = await db.collection("agencies")
       .orderBy("createdAt", "desc").limit(50).get();
+    const ownAgencyId = String(user.agencyId ?? "");
+    let ownAgency: Record<string, unknown> | null = null;
+    let ownMembers: Array<Record<string, string>> = [];
+    if (ownAgencyId) {
+      const ownSnap = await db.collection("agencies").doc(ownAgencyId).get();
+      if (ownSnap.exists) {
+        ownAgency = {
+          id: ownSnap.id,
+          name: String(ownSnap.data()?.name ?? ""),
+          code: String(ownSnap.data()?.code ?? ""),
+          status: String(ownSnap.data()?.status ?? "active"),
+          ownerUid: String(ownSnap.data()?.ownerUid ?? "")
+        };
+        const membersSnap = await db.collection("users").where("agencyId", "==", ownAgencyId).limit(200).get();
+        ownMembers = membersSnap.docs.map((doc) => ({
+          uid: doc.id,
+          displayName: String(doc.data().displayName ?? ""),
+          agencyRole: String(doc.data().agencyRole ?? "host"),
+          role: String(doc.data().role ?? "user")
+        }));
+      }
+    }
     return {
       canCreate: true,
       canManageMembers: true,
@@ -448,8 +470,8 @@ export const getAgencyDashboard = onCall(async (request) => {
         status: String(doc.data().status ?? "active"),
         ownerUid: String(doc.data().ownerUid ?? "")
       })),
-      agency: null,
-      members: []
+      agency: ownAgency,
+      members: ownMembers
     };
   }
 
