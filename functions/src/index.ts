@@ -598,3 +598,49 @@ export const assignAgencyMember = onCall(async (request) => {
   });
   return { success: true };
 });
+
+
+export const setRoomSpeaker = onCall(async (request) => {
+  const actorUid = requireUid(request);
+  const actor = await requireActiveUser(actorUid);
+  const roomId = String(request.data?.roomId ?? "").trim();
+  const targetUid = String(request.data?.targetUid ?? "").trim();
+  const enabled = request.data?.enabled;
+  if (!roomId || !targetUid || typeof enabled !== "boolean") {
+    throw new HttpsError("invalid-argument", "بيانات مقعد المتحدث غير صالحة.");
+  }
+  const roomRef = db.collection("rooms").doc(roomId);
+  const targetRef = db.collection("users").doc(targetUid);
+  await db.runTransaction(async (transaction) => {
+    const roomSnap = await transaction.get(roomRef);
+    const targetSnap = await transaction.get(targetRef);
+    if (!roomSnap.exists || roomSnap.data()?.status !== "open") {
+      throw new HttpsError("not-found", "الغرفة غير موجودة أو مغلقة.");
+    }
+    const room = roomSnap.data()!;
+    const isHost = room.hostUid === actorUid;
+    const isGlobalAdmin = ["owner", "superAdmin"].includes(String(actor.role));
+    if (!isHost && !isGlobalAdmin) {
+      throw new HttpsError("permission-denied", "إدارة مقاعد المتحدثين متاحة لمضيف الغرفة والإدارة العليا فقط.");
+    }
+    if (!targetSnap.exists || targetSnap.data()?.accountStatus !== "active") {
+      throw new HttpsError("not-found", "المستخدم غير موجود أو غير نشط.");
+    }
+    if (targetUid === String(room.hostUid) && !enabled) {
+      throw new HttpsError("failed-precondition", "لا يمكن إزالة مقعد مضيف الغرفة.");
+    }
+    transaction.update(roomRef, {
+      speakers: enabled
+        ? FieldValue.arrayUnion(targetUid)
+        : FieldValue.arrayRemove(targetUid),
+      updatedAt: FieldValue.serverTimestamp()
+    });
+    const auditRef = db.collection("adminAuditLogs").doc();
+    transaction.create(auditRef, {
+      action: enabled ? "room_speaker_granted" : "room_speaker_revoked",
+      actorUid, targetUid, roomId,
+      createdAt: FieldValue.serverTimestamp()
+    });
+  });
+  return { success: true, enabled };
+});
