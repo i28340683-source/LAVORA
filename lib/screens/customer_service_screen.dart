@@ -1,3 +1,5 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 class CustomerServicePage extends StatelessWidget {
@@ -110,6 +112,8 @@ class CustomerServicePage extends StatelessWidget {
                   title: 'الشحن والمكافآت',
                   subtitle: 'للاستفسارات المتعلقة بالعملات والهدايا والمكافآت.',
                 ),
+                const SizedBox(height: 18),
+                const _SupportRequestForm(),
                 const SizedBox(height: 20),
                 Text(
                   'LAVORA • صوتك يجمعنا',
@@ -212,4 +216,138 @@ class _SupportBackgroundPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+
+class _SupportRequestForm extends StatefulWidget {
+  const _SupportRequestForm();
+
+  @override
+  State<_SupportRequestForm> createState() => _SupportRequestFormState();
+}
+
+class _SupportRequestFormState extends State<_SupportRequestForm> {
+  final _subject = TextEditingController();
+  final _message = TextEditingController();
+  bool _sending = false;
+
+  @override
+  void dispose() {
+    _subject.dispose();
+    _message.dispose();
+    super.dispose();
+  }
+
+  Future<void> _send() async {
+    final user = FirebaseAuth.instance.currentUser;
+    final subject = _subject.text.trim();
+    final message = _message.text.trim();
+
+    if (user == null) {
+      _notice('سجّل الدخول أولاً لإرسال طلب الدعم.');
+      return;
+    }
+    if (subject.length < 2 || subject.length > 120) {
+      _notice('اكتب عنواناً من حرفين إلى 120 حرفاً.');
+      return;
+    }
+    if (message.length < 2 || message.length > 4000) {
+      _notice('اكتب تفاصيل من حرفين إلى 4000 حرف.');
+      return;
+    }
+
+    setState(() => _sending = true);
+    try {
+      await FirebaseFirestore.instance.collection('supportTickets').add({
+        'uid': user.uid,
+        'subject': subject,
+        'message': message,
+        'createdAt': FieldValue.serverTimestamp(),
+        'status': 'open',
+      });
+      if (!mounted) return;
+      _subject.clear();
+      _message.clear();
+      _notice('تم إرسال طلبك إلى فريق خدمة العملاء بنجاح.');
+    } on FirebaseException catch (error) {
+      _notice(error.code == 'permission-denied'
+          ? 'لا يمكن إرسال الطلب حالياً. تحقق من تفعيل حسابك.'
+          : 'تعذر إرسال الطلب. حاول مرة أخرى.');
+    } catch (_) {
+      _notice('تعذر الاتصال. حاول مرة أخرى.');
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  void _notice(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: const Color(0xDD1A2A49),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: const Color(0x5548D7C4)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text(
+            'أرسل طلباً إلى خدمة العملاء',
+            style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold, color: Colors.white),
+          ),
+          const SizedBox(height: 7),
+          Text(
+            'اكتب مشكلتك وسنحتفظ بالطلب ليراجعه فريق الدعم.',
+            style: TextStyle(color: Colors.white.withOpacity(.72), height: 1.5),
+          ),
+          const SizedBox(height: 16),
+          TextField(
+            controller: _subject,
+            maxLength: 120,
+            textInputAction: TextInputAction.next,
+            decoration: const InputDecoration(
+              labelText: 'عنوان الطلب',
+              hintText: 'مثال: مشكلة في الحساب',
+              border: OutlineInputBorder(),
+              counterStyle: TextStyle(color: Colors.white54),
+            ),
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: _message,
+            maxLength: 4000,
+            minLines: 4,
+            maxLines: 7,
+            decoration: const InputDecoration(
+              labelText: 'اشرح المشكلة',
+              alignLabelWithHint: true,
+              border: OutlineInputBorder(),
+              counterStyle: TextStyle(color: Colors.white54),
+            ),
+          ),
+          const SizedBox(height: 8),
+          FilledButton.icon(
+            onPressed: _sending ? null : _send,
+            icon: _sending
+                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                : const Icon(Icons.send_rounded),
+            label: Text(_sending ? 'جارٍ إرسال الطلب...' : 'إرسال طلب الدعم'),
+            style: FilledButton.styleFrom(
+              backgroundColor: const Color(0xFF238F86),
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(vertical: 14),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
