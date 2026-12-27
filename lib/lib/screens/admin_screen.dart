@@ -47,7 +47,8 @@ class _AdminPageState extends State<AdminPage> {
       if (!mounted) return;
       setState(() {
         actorRole = role;
-        selectedRole = availableRoles(role).first;
+        final roles = availableRoles(role);
+        selectedRole = roles.isNotEmpty ? roles.first : 'user';
         loading = false;
       });
     } catch (error) {
