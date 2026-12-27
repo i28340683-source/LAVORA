@@ -63,7 +63,6 @@ class _RoomsPageState extends State<RoomsPage> {
       if (serverUrl == null || token == null) throw StateError('Missing LiveKit credentials');
       liveRoom = Room();
       await liveRoom.connect(serverUrl, token);
-      if (canPublish) await liveRoom.localParticipant?.setMicrophoneEnabled(true);
       if (!mounted) { await liveRoom.disconnect(); return; }
       await Navigator.push(context, MaterialPageRoute(builder: (_) => _LiveRoomPage(
         room: liveRoom!, title: title, isHost: hostUid == user.uid,
