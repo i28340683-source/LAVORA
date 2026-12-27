@@ -5,6 +5,9 @@ on:
   push:
     branches: [main]
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -39,8 +42,23 @@ jobs:
       - name: بناء التطبيق
         run: flutter build apk --release
 
-      - name: رفع ملف التطبيق
+      - name: رفع ملف التطبيق كأرشيف
         uses: actions/upload-artifact@v4
         with:
           name: app-release
           path: build/app/outputs/flutter-apk/app-release.apk
+
+      # Preview release provides a normal APK download URL for Android.
+      # It is intentionally marked prerelease until Firebase and LiveKit are configured.
+      - name: نشر نسخة Android تجريبية قابلة للتنزيل
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-preview
+          name: LAVORA Android Preview
+          prerelease: true
+          make_latest: false
+          overwrite_files: true
+          body: |
+            نسخة تجريبية من LAVORA لأجهزة Android.
+            تنبيه: لا تعتبر نسخة إطلاق نهائي؛ يلزم إكمال إعداد Firebase وLiveKit واختبارهما.
+          files: build/app/outputs/flutter-apk/app-release.apk
