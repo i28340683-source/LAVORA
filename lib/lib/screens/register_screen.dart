@@ -123,7 +123,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               decoration: const InputDecoration(labelText: 'البريد الإلكتروني'),
             ),
             const SizedBox(height: 12),
-            if (FirebaseAuth.instance.currentUser == null)
+            if (!widget.firebaseReady || FirebaseAuth.instance.currentUser == null)
               TextField(
                 controller: password,
                 obscureText: true,
