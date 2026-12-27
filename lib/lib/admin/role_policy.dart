@@ -84,12 +84,13 @@ class LavoraRolePolicy {
     return _capabilities[role]?.contains(capability) ?? false;
   }
 
-  /// Admins may appoint/remove BD team members, as requested.
-  /// Only the owner can appoint another owner.
+  /// Client-side convenience only; ownership is bootstrapped manually and
+  /// cannot be granted or changed through the role-management callable.
   static bool canGrantRole({
     required LavoraRole actor,
     required LavoraRole target,
   }) {
+    if (target == LavoraRole.owner) return false;
     if (actor == LavoraRole.owner) return true;
 
     if (actor == LavoraRole.superAdmin) {
