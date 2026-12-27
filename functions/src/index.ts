@@ -370,7 +370,10 @@ export const startMicRewardSession = onCall(async (request) => {
   await db.runTransaction(async (transaction) => {
     const snap = await transaction.get(sessionRef);
     const data = snap.data();
-    if (data?.active === true && data.roomId !== roomId) {
+    const lastBeat = data?.lastHeartbeatAt;
+    const staleSession = !lastBeat || typeof lastBeat.toMillis !== "function" ||
+      Date.now() - lastBeat.toMillis() > MIC_HEARTBEAT_MAX_SECONDS * 1000;
+    if (data?.active === true && data.roomId !== roomId && !staleSession) {
       throw new HttpsError("failed-precondition", "لديك جلسة مايك نشطة في غرفة أخرى.");
     }
     transaction.set(sessionRef, {
