@@ -355,3 +355,72 @@ export const closeRoom = onCall(async (request) => {
   await ref.update({ status: "closed", closedAt: FieldValue.serverTimestamp() });
   return { success: true };
 });
+
+
+const supportStaffRoles = ["owner", "superAdmin", "admin", "customerService"];
+
+async function requireSupportStaff(uid: string) {
+  const user = await requireActiveUser(uid);
+  if (!supportStaffRoles.includes(String(user.role ?? "user"))) {
+    throw new HttpsError("permission-denied", "هذه الصفحة مخصصة لفريق خدمة العملاء والإدارة.");
+  }
+  return user;
+}
+
+export const listSupportTickets = onCall(async (request) => {
+  const uid = requireUid(request);
+  await requireSupportStaff(uid);
+  const snapshot = await db.collection("supportTickets")
+    .orderBy("createdAt", "desc")
+    .limit(50)
+    .get();
+
+  return {
+    tickets: snapshot.docs.map((doc) => {
+      const data = doc.data();
+      const createdAt = data.createdAt;
+      return {
+        id: doc.id,
+        uid: String(data.uid ?? ""),
+        subject: String(data.subject ?? ""),
+        message: String(data.message ?? ""),
+        status: String(data.status ?? "open"),
+        createdAt: createdAt && typeof createdAt.toDate === "function"
+          ? createdAt.toDate().toISOString()
+          : null
+      };
+    })
+  };
+});
+
+export const updateSupportTicket = onCall(async (request) => {
+  const uid = requireUid(request);
+  await requireSupportStaff(uid);
+  const ticketId = String(request.data?.ticketId ?? "").trim();
+  const status = String(request.data?.status ?? "");
+  if (!ticketId || ticketId.length > 150 || !["open", "inProgress", "resolved"].includes(status)) {
+    throw new HttpsError("invalid-argument", "بيانات تحديث الطلب غير صالحة.");
+  }
+
+  const ticketRef = db.collection("supportTickets").doc(ticketId);
+  await db.runTransaction(async (transaction) => {
+    const ticket = await transaction.get(ticketRef);
+    if (!ticket.exists) {
+      throw new HttpsError("not-found", "طلب الدعم غير موجود.");
+    }
+    transaction.update(ticketRef, {
+      status,
+      handledBy: uid,
+      updatedAt: FieldValue.serverTimestamp()
+    });
+    const auditRef = db.collection("adminAuditLogs").doc();
+    transaction.create(auditRef, {
+      action: "support_ticket_status_changed",
+      actorUid: uid,
+      ticketId,
+      status,
+      createdAt: FieldValue.serverTimestamp()
+    });
+  });
+  return { success: true };
+});
