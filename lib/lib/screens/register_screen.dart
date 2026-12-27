@@ -28,10 +28,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
       showMessage('إعداد Firebase غير مكتمل بعد.');
       return;
     }
-
     final normalizedEmail = email.text.trim();
     final normalizedInviteCode = inviteCode.text.trim().toUpperCase();
-
     if (normalizedEmail.isEmpty || password.text.isEmpty) {
       showMessage('أدخل البريد الإلكتروني وكلمة المرور');
       return;
@@ -44,14 +42,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
     setState(() => loading = true);
     try {
       await InvitationService().validateInvitationCode(normalizedInviteCode);
-
       await FirebaseAuth.instance.createUserWithEmailAndPassword(
         email: normalizedEmail,
         password: password.text,
       );
-
-      // Profile creation and invitation redemption happen together on the
-      // trusted backend; clients cannot assign roles or wallet values.
       await InvitationService().completeRegistration(normalizedInviteCode);
 
       if (!mounted) return;
@@ -63,7 +57,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       final message = e.toString().replaceFirst('Exception: ', '');
       showMessage(
         message.isEmpty
-            ? 'تم إنشاء الحساب أو تعذر إكمال ملفه. سجّل الدخول وحاول مجدداً.'
+            ? 'تعذر إكمال ملف الحساب. سجّل الدخول وحاول مجدداً.'
             : message,
       );
     } finally {
