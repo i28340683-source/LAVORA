@@ -196,11 +196,12 @@ class _AgenciesPageState extends State<AgenciesPage> {
                                   icon: const Icon(Icons.person_add_alt_1),
                                   label: const Text('إضافة مضيف'),
                                 ),
-                                OutlinedButton.icon(
-                                  onPressed: working ? null : () => addMember('manager'),
-                                  icon: const Icon(Icons.supervisor_account),
-                                  label: const Text('إضافة مشرف'),
-                                ),
+                                if (dashboard['canManageManagers'] == true)
+                                  OutlinedButton.icon(
+                                    onPressed: working ? null : () => addMember('manager'),
+                                    icon: const Icon(Icons.supervisor_account),
+                                    label: const Text('إضافة مشرف'),
+                                  ),
                               ]),
                             ],
                           ]),
