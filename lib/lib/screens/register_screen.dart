@@ -30,22 +30,39 @@ class _RegisterScreenState extends State<RegisterScreen> {
     }
     final normalizedEmail = email.text.trim();
     final normalizedInviteCode = inviteCode.text.trim().toUpperCase();
-    if (normalizedEmail.isEmpty || password.text.isEmpty) {
-      showMessage('أدخل البريد الإلكتروني وكلمة المرور');
+    if (normalizedEmail.isEmpty) {
+      showMessage('أدخل البريد الإلكتروني.');
       return;
     }
-    if (password.text.length < 6) {
+
+    final existingUser = FirebaseAuth.instance.currentUser;
+    if (existingUser == null && password.text.isEmpty) {
+      showMessage('أدخل كلمة المرور.');
+      return;
+    }
+    if (existingUser == null && password.text.length < 6) {
       showMessage('كلمة المرور يجب أن تكون 6 أحرف على الأقل');
+      return;
+    }
+    if (existingUser != null &&
+        (existingUser.email ?? '').toLowerCase() != normalizedEmail.toLowerCase()) {
+      showMessage('يوجد حساب آخر مسجل الدخول. سجّل الخروج أولاً ثم أعد المحاولة.');
       return;
     }
 
     setState(() => loading = true);
     try {
       await InvitationService().validateInvitationCode(normalizedInviteCode);
-      await FirebaseAuth.instance.createUserWithEmailAndPassword(
-        email: normalizedEmail,
-        password: password.text,
-      );
+
+      // If Auth account creation succeeded but the backend profile creation
+      // previously failed, reuse the signed-in account instead of trying to
+      // create the same email again. This makes registration safely retryable.
+      if (existingUser == null) {
+        await FirebaseAuth.instance.createUserWithEmailAndPassword(
+          email: normalizedEmail,
+          password: password.text,
+        );
+      }
       await InvitationService().completeRegistration(normalizedInviteCode);
 
       if (!mounted) return;
@@ -57,8 +74,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
       final message = e.toString().replaceFirst('Exception: ', '');
       showMessage(
         message.isEmpty
-            ? 'تعذر إكمال ملف الحساب. سجّل الدخول وحاول مجدداً.'
-            : message,
+            ? 'تعذر إكمال ملف الحساب. بقي الحساب مسجلاً؛ أعد المحاولة من هذه الصفحة.'
+            : '$message\nإذا كان الحساب قد أُنشئ، أعد المحاولة لإكمال ملفه.',
       );
     } finally {
       if (mounted) setState(() => loading = false);
@@ -114,7 +131,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
             const SizedBox(height: 25),
             ElevatedButton(
               onPressed: loading ? null : register,
-              child: Text(loading ? 'جاري التسجيل...' : 'إنشاء حساب'),
+              child: Text(loading ? 'جاري التسجيل...' : 'إنشاء / إكمال الحساب'),
             ),
           ],
         ),
