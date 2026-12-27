@@ -125,9 +125,9 @@ class _SupportInboxPageState extends State<SupportInboxPage> {
                         const SizedBox(height: 8),
                         Text((ticket['message'] ?? '').toString()),
                         const Divider(height: 22),
-                        Text('UID: \${(ticket['uid'] ?? '').toString()}', style: Theme.of(context).textTheme.bodySmall),
+                        Text('UID: ${(ticket['uid'] ?? '').toString()}', style: Theme.of(context).textTheme.bodySmall),
                         if (createdAt.isNotEmpty)
-                          Text('تاريخ الإرسال: \${createdAt.replaceFirst('T', ' ').split('.').first}',
+                          Text('تاريخ الإرسال: ${createdAt.replaceFirst('T', ' ').split('.').first}',
                             style: Theme.of(context).textTheme.bodySmall),
                       ]),
                     ),
