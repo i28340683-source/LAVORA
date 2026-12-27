@@ -39,7 +39,12 @@ class _RoomsPageState extends State<RoomsPage> {
           .call(<String, dynamic>{'title': title.trim()});
       final data = Map<String, dynamic>.from(result.data as Map);
       if (data['roomId'] is! String) throw StateError('Missing room ID');
-      message('تم إنشاء الغرفة. يمكنك الدخول إليها الآن.');
+      final hostUid = FirebaseAuth.instance.currentUser?.uid;
+      if (hostUid != null) {
+        await joinRoom(data['roomId'] as String, title.trim(), hostUid);
+      } else {
+        message('تم إنشاء الغرفة. سجّل الدخول للدخول إليها.');
+      }
     } on FirebaseFunctionsException catch (e) {
       message(e.message ?? 'تعذر إنشاء الغرفة.');
     } catch (_) {
