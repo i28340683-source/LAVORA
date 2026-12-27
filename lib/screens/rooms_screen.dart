@@ -65,7 +65,7 @@ class _RoomsPageState extends State<RoomsPage> {
       await liveRoom.connect(serverUrl, token);
       if (!mounted) { await liveRoom.disconnect(); return; }
       await Navigator.push(context, MaterialPageRoute(builder: (_) => _LiveRoomPage(
-        room: liveRoom!, title: title, isHost: hostUid == user.uid,
+        room: liveRoom!, roomId: roomId, title: title, isHost: hostUid == user.uid,
         canPublish: canPublish,
         onClose: hostUid == user.uid ? () => closeRoom(roomId) : null,
       )));
@@ -128,9 +128,10 @@ class _RoomsPageState extends State<RoomsPage> {
 }
 
 class _LiveRoomPage extends StatefulWidget {
-  const _LiveRoomPage({required this.room, required this.title, required this.isHost,
+  const _LiveRoomPage({required this.room, required this.roomId, required this.title, required this.isHost,
     required this.canPublish, required this.onClose});
   final Room room;
+  final String roomId;
   final String title;
   final bool isHost;
   final bool canPublish;
@@ -158,6 +159,54 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
     await widget.room.disconnect();
     if (mounted) Navigator.pop(context);
   }
+
+  Future<void> manageSpeaker(bool enabled, [String? selectedUid]) async {
+    if (!widget.isHost) return;
+    String? targetUid = selectedUid;
+    if (targetUid == null) {
+      final controller = TextEditingController();
+      targetUid = await showDialog<String>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('منح مقعد متحدث'),
+          content: TextField(
+            controller: controller,
+            autofocus: true,
+            decoration: const InputDecoration(labelText: 'UID المستخدم'),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('إلغاء')),
+            FilledButton(onPressed: () => Navigator.pop(dialogContext, controller.text.trim()),
+              child: const Text('منح المقعد')),
+          ],
+        ),
+      );
+      controller.dispose();
+    }
+    if (targetUid == null || targetUid.trim().isEmpty) return;
+    try {
+      await FirebaseFunctions.instance.httpsCallable('setRoomSpeaker').call({
+        'roomId': widget.roomId,
+        'targetUid': targetUid.trim(),
+        'enabled': enabled,
+      });
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(enabled
+            ? 'تم منح المقعد. على المستخدم إعادة دخول الغرفة لتفعيل الميكروفون.'
+            : 'تمت إزالة مقعد المتحدث.'),
+      ));
+    } on FirebaseFunctionsException catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.message ?? 'تعذر تحديث مقعد المتحدث.')),
+      );
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('تعذر الاتصال بالخادم.')),
+      );
+    }
+  }
   @override
   void dispose() { widget.room.disconnect(); super.dispose(); }
   @override
@@ -168,7 +217,52 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
         const Icon(Icons.graphic_eq, size: 88, color: Colors.amber), const SizedBox(height: 18),
         Text(widget.title, style: Theme.of(context).textTheme.headlineSmall),
         const SizedBox(height: 8), Text(widget.isHost ? 'أنت مضيف الغرفة' : 'أنت مستمع في الغرفة'),
-        const SizedBox(height: 30),
+        const SizedBox(height: 16),
+        StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+          stream: FirebaseFirestore.instance.collection('rooms').doc(widget.roomId).snapshots(),
+          builder: (context, snapshot) {
+            final data = snapshot.data?.data();
+            final speakers = (data?['speakers'] as List? ?? []).map((e) => e.toString()).toList();
+            return Card(
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(children: [
+                    const Expanded(child: Text('مقاعد المتحدثين',
+                      style: TextStyle(fontWeight: FontWeight.bold))),
+                    if (widget.isHost)
+                      IconButton(
+                        tooltip: 'منح مقعد',
+                        onPressed: () => manageSpeaker(true),
+                        icon: const Icon(Icons.person_add_alt_1),
+                      ),
+                  ]),
+                  if (speakers.isEmpty)
+                    const Text('لا يوجد متحدثون حالياً.')
+                  else
+                    ...speakers.map((uid) => ListTile(
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.mic, color: Colors.amber),
+                      title: Text(uid == FirebaseAuth.instance.currentUser?.uid
+                          ? 'أنت' : 'مستخدم'),
+                      subtitle: SelectableText(uid),
+                      trailing: widget.isHost &&
+                              uid != FirebaseAuth.instance.currentUser?.uid
+                          ? IconButton(
+                              tooltip: 'إزالة المقعد',
+                              onPressed: () => manageSpeaker(false, uid),
+                              icon: const Icon(Icons.person_remove_alt_1),
+                            )
+                          : null,
+                    )),
+                ]),
+              ),
+            );
+          },
+        ),
+        const SizedBox(height: 16),
+        const SizedBox(height: 14),
         if (widget.canPublish) FilledButton.icon(onPressed: toggleMicrophone,
           icon: Icon(microphoneOn ? Icons.mic : Icons.mic_off),
           label: Text(microphoneOn ? 'إيقاف الميكروفون' : 'تشغيل الميكروفون'))
