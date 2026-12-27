@@ -424,3 +424,177 @@ export const updateSupportTicket = onCall(async (request) => {
   });
   return { success: true };
 });
+
+
+// Agency management foundation. Financial balances and payouts are deliberately
+// excluded here; those require a separately audited payment ledger/provider.
+const agencyAdminRoles = ["owner", "superAdmin"];
+
+export const getAgencyDashboard = onCall(async (request) => {
+  const uid = requireUid(request);
+  const user = await requireActiveUser(uid);
+  const role = String(user.role ?? "user");
+  const canCreate = agencyAdminRoles.includes(role);
+  if (canCreate) {
+    const snapshot = await db.collection("agencies")
+      .orderBy("createdAt", "desc").limit(50).get();
+    const ownAgencyId = String(user.agencyId ?? "");
+    let ownAgency: Record<string, unknown> | null = null;
+    let ownMembers: Array<Record<string, string>> = [];
+    if (ownAgencyId) {
+      const ownSnap = await db.collection("agencies").doc(ownAgencyId).get();
+      if (ownSnap.exists) {
+        ownAgency = {
+          id: ownSnap.id,
+          name: String(ownSnap.data()?.name ?? ""),
+          code: String(ownSnap.data()?.code ?? ""),
+          status: String(ownSnap.data()?.status ?? "active"),
+          ownerUid: String(ownSnap.data()?.ownerUid ?? "")
+        };
+        const membersSnap = await db.collection("users").where("agencyId", "==", ownAgencyId).limit(200).get();
+        ownMembers = membersSnap.docs.map((doc) => ({
+          uid: doc.id,
+          displayName: String(doc.data().displayName ?? ""),
+          agencyRole: String(doc.data().agencyRole ?? "host"),
+          role: String(doc.data().role ?? "user")
+        }));
+      }
+    }
+    return {
+      canCreate: true,
+      canManageMembers: true,
+      canManageManagers: true,
+      agencies: snapshot.docs.map((doc) => ({
+        id: doc.id,
+        name: String(doc.data().name ?? ""),
+        code: String(doc.data().code ?? ""),
+        status: String(doc.data().status ?? "active"),
+        ownerUid: String(doc.data().ownerUid ?? "")
+      })),
+      agency: ownAgency,
+      members: ownMembers
+    };
+  }
+
+  const agencyId = String(user.agencyId ?? "");
+  if (!agencyId) {
+    return { canCreate: false, canManageMembers: false, canManageManagers: false, agencies: [], agency: null, members: [] };
+  }
+  const agencySnap = await db.collection("agencies").doc(agencyId).get();
+  if (!agencySnap.exists || agencySnap.data()?.status !== "active") {
+    return { canCreate: false, canManageMembers: false, agencies: [], agency: null, members: [] };
+  }
+  const agency = agencySnap.data()!;
+  const canManageMembers = agency.ownerUid === uid || user.agencyRole === "manager";
+  const memberSnap = await db.collection("users")
+    .where("agencyId", "==", agencyId).limit(200).get();
+  return {
+    canCreate: false,
+    canManageMembers,
+    canManageManagers: agency.ownerUid === uid,
+    agencies: [],
+    agency: {
+      id: agencySnap.id,
+      name: String(agency.name ?? ""),
+      code: String(agency.code ?? ""),
+      status: String(agency.status ?? "active"),
+      ownerUid: String(agency.ownerUid ?? "")
+    },
+    members: memberSnap.docs.map((doc) => ({
+      uid: doc.id,
+      displayName: String(doc.data().displayName ?? ""),
+      agencyRole: String(doc.data().agencyRole ?? "host"),
+      role: String(doc.data().role ?? "user")
+    }))
+  };
+});
+
+export const createAgency = onCall(async (request) => {
+  const uid = requireUid(request);
+  const user = await requireActiveUser(uid);
+  if (!agencyAdminRoles.includes(String(user.role))) {
+    throw new HttpsError("permission-denied", "إنشاء الوكالات متاح لصاحب التطبيق وSuper Admin فقط.");
+  }
+  const name = String(request.data?.name ?? "").trim();
+  if (name.length < 2 || name.length > 60) {
+    throw new HttpsError("invalid-argument", "اسم الوكالة يجب أن يكون بين حرفين و60 حرفاً.");
+  }
+  const actorRef = db.collection("users").doc(uid);
+  const agencyRef = db.collection("agencies").doc();
+  const code = "LVA-" + agencyRef.id.slice(0, 8).toUpperCase();
+  await db.runTransaction(async (transaction) => {
+    const freshActor = await transaction.get(actorRef);
+    if (!freshActor.exists || freshActor.data()?.accountStatus !== "active") {
+      throw new HttpsError("permission-denied", "الحساب غير نشط.");
+    }
+    if (freshActor.data()?.agencyId) {
+      throw new HttpsError("already-exists", "حسابك مرتبط بوكالة حالياً.");
+    }
+    transaction.create(agencyRef, {
+      name, code, ownerUid: uid, status: "active",
+      createdAt: FieldValue.serverTimestamp(),
+      createdBy: uid,
+      memberCount: 1
+    });
+    transaction.update(actorRef, {
+      agencyId: agencyRef.id,
+      agencyRole: "owner",
+      agencyJoinedAt: FieldValue.serverTimestamp()
+    });
+    const auditRef = db.collection("adminAuditLogs").doc();
+    transaction.create(auditRef, {
+      action: "agency_created", actorUid: uid, agencyId: agencyRef.id,
+      createdAt: FieldValue.serverTimestamp()
+    });
+  });
+  return { success: true, agencyId: agencyRef.id, code };
+});
+
+export const assignAgencyMember = onCall(async (request) => {
+  const actorUid = requireUid(request);
+  const actor = await requireActiveUser(actorUid);
+  const agencyId = String(request.data?.agencyId ?? "").trim();
+  const targetUid = String(request.data?.targetUid ?? "").trim();
+  const position = String(request.data?.position ?? "host");
+  if (!agencyId || !targetUid || targetUid === actorUid ||
+      !["host", "manager"].includes(position)) {
+    throw new HttpsError("invalid-argument", "بيانات إضافة العضو غير صالحة.");
+  }
+  const agencyRef = db.collection("agencies").doc(agencyId);
+  const targetRef = db.collection("users").doc(targetUid);
+  await db.runTransaction(async (transaction) => {
+    const agencySnap = await transaction.get(agencyRef);
+    const targetSnap = await transaction.get(targetRef);
+    if (!agencySnap.exists || agencySnap.data()?.status !== "active") {
+      throw new HttpsError("not-found", "الوكالة غير موجودة أو غير نشطة.");
+    }
+    const isGlobalAdmin = agencyAdminRoles.includes(String(actor.role));
+    const isAgencyOwner = agencySnap.data()?.ownerUid === actorUid;
+    const isAgencyManager = actor.agencyId === agencyId && actor.agencyRole === "manager";
+    if (!isGlobalAdmin && !isAgencyOwner && !(isAgencyManager && position === "host")) {
+      throw new HttpsError("permission-denied", "ليست لديك صلاحية إضافة هذا العضو.");
+    }
+    if (!targetSnap.exists || targetSnap.data()?.accountStatus !== "active") {
+      throw new HttpsError("not-found", "المستخدم غير موجود أو غير نشط.");
+    }
+    if (String(targetSnap.data()?.agencyId ?? "") === agencyId) {
+      throw new HttpsError("already-exists", "هذا المستخدم عضو في الوكالة بالفعل.");
+    }
+    if (targetSnap.data()?.agencyId) {
+      throw new HttpsError("failed-precondition", "يجب إزالة المستخدم من وكالته الحالية أولاً.");
+    }
+    transaction.update(targetRef, {
+      agencyId,
+      agencyRole: position,
+      agencyJoinedAt: FieldValue.serverTimestamp(),
+      agencyAddedBy: actorUid
+    });
+    transaction.update(agencyRef, { memberCount: FieldValue.increment(1) });
+    const auditRef = db.collection("adminAuditLogs").doc();
+    transaction.create(auditRef, {
+      action: "agency_member_assigned", actorUid, targetUid, agencyId, position,
+      createdAt: FieldValue.serverTimestamp()
+    });
+  });
+  return { success: true };
+});

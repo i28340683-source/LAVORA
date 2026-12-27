@@ -6,6 +6,7 @@ import 'profile_screen.dart';
 import 'daily_reward_screen.dart';
 import 'admin_screen.dart';
 import 'customer_service_screen.dart';
+import 'agencies_screen.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -33,7 +34,9 @@ class _HomePageState extends State<HomePage> {
       _DashboardHome(
         onRooms: () => setState(() => selectedIndex = 1),
         onWallet: () => openComingSoon('المحفظة', 'واجهة المحفظة قيد التجهيز. لن تظهر أرصدة أو عمليات مالية قبل ربط نظام مالي آمن.'),
-        onAgencies: () => openComingSoon('الوكالات', 'واجهة الوكالات والمشرفين قيد التجهيز.'),
+        onAgencies: () => Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => const AgenciesPage()),
+        ),
         onAdmin: () => Navigator.of(context).push(
           MaterialPageRoute(builder: (_) => const AdminPage()),
         ),
