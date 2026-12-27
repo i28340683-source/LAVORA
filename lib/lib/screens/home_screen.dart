@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'rooms_screen.dart';
 import 'profile_screen.dart';
+import 'daily_reward_screen.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -119,6 +120,26 @@ class _DashboardHome extends StatelessWidget {
                   );
                 },
               ),
+            const SizedBox(height: 14),
+            Card(
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const DailyRewardPage())),
+                child: const Padding(
+                  padding: EdgeInsets.all(16),
+                  child: Row(children: [
+                    CircleAvatar(child: Icon(Icons.card_giftcard, color: Colors.amber)),
+                    SizedBox(width: 12),
+                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text('مكافأة تسجيل الدخول اليومي', style: TextStyle(fontWeight: FontWeight.bold)),
+                      SizedBox(height: 4),
+                      Text('اجمع كوينز وإطارات ودخوليات كل يوم'),
+                    ])),
+                    Icon(Icons.chevron_right),
+                  ]),
+                ),
+              ),
+            ),
             const SizedBox(height: 10),
             const Text('خدمات لافورا', style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
             const SizedBox(height: 12),
