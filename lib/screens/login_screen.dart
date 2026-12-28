@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'home_screen.dart';
 import 'register_screen.dart';
@@ -52,8 +53,6 @@ class _LoginScreenState extends State<LoginScreen> {
 
       if (!mounted) return;
       if (!profile.exists) {
-        // Recover accounts where Firebase Authentication succeeded but the
-        // trusted backend profile creation did not finish.
         Navigator.push(
           context,
           MaterialPageRoute(
@@ -78,8 +77,19 @@ class _LoginScreenState extends State<LoginScreen> {
       );
     } on FirebaseAuthException catch (e) {
       showMessage(e.message ?? ('تعذر تسجيل الدخول: ' + e.code));
-    } catch (_) {
-      showMessage('تعذر التحقق من ملف الحساب. تحقق من اتصال Firebase ثم أعد المحاولة.');
+    } on FirebaseException catch (e) {
+      debugPrint('LAVORA login profile error: ${e.plugin}/${e.code} - ${e.message}');
+      final message = switch (e.code) {
+        'permission-denied' => 'تم تسجيل الدخول، لكن Firebase يمنع قراءة ملف الحساب. نحتاج إصلاح صلاحيات Firestore.',
+        'unavailable' => 'خدمة Firebase غير متاحة الآن. تحقق من الإنترنت وحاول مجدداً.',
+        'not-found' => 'قاعدة بيانات ملف الحساب غير موجودة في مشروع Firebase الحالي.',
+        _ => 'تعذر تحميل ملف الحساب من Firebase (${e.code}).'
+      };
+      showMessage(message);
+    } catch (e, stackTrace) {
+      debugPrint('LAVORA unexpected login error: $e');
+      debugPrintStack(stackTrace: stackTrace);
+      showMessage('تم الاتصال بالحساب لكن تعذر إكمال الدخول. رمز الخطأ: ${e.runtimeType}');
     } finally {
       if (mounted) setState(() => loading = false);
     }
