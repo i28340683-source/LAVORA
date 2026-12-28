@@ -77,7 +77,7 @@ jobs:
           # Configure release signing from the private key.properties created by CI.
           if app.suffix == ".kts":
               if "import java.util.Properties" not in app_text:
-                  app_text = "import java.util.Properties\\n" + app_text
+                  app_text = "import java.util.Properties\n" + app_text
               props = '''val keystoreProperties = Properties()
           val keystorePropertiesFile = rootProject.file("key.properties")
           if (keystorePropertiesFile.exists()) {
@@ -85,7 +85,7 @@ jobs:
           }
           '''
               if "val keystoreProperties = Properties()" not in app_text:
-                  app_text = app_text.replace("android {", props + "\\nandroid {", 1)
+                  app_text = app_text.replace("android {", props + "\nandroid {", 1)
               signing = '''    signingConfigs {
                   create("release") {
                       keyAlias = keystoreProperties["keyAlias"] as String
@@ -96,8 +96,10 @@ jobs:
               }
           '''
               if "create(\"release\")" not in app_text:
-                  app_text = app_text.replace("    buildTypes {", signing + "\\n    buildTypes {", 1)
+                  app_text = app_text.replace("    buildTypes {", signing + "\n    buildTypes {", 1)
               app_text = app_text.replace('signingConfig = signingConfigs.getByName("debug")', 'signingConfig = signingConfigs.getByName("release")')
+              if 'signingConfig = signingConfigs.getByName("release")' not in app_text:
+                  app_text = app_text.replace("release {", 'release {\n            signingConfig = signingConfigs.getByName("release")', 1)
           else:
               if "keystoreProperties = new Properties()" not in app_text:
                   props = '''def keystoreProperties = new Properties()
@@ -106,7 +108,7 @@ jobs:
               keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
           }
           '''
-                  app_text = app_text.replace("android {", props + "\\nandroid {", 1)
+                  app_text = app_text.replace("android {", props + "\nandroid {", 1)
               signing = '''    signingConfigs {
                   release {
                       keyAlias keystoreProperties['keyAlias']
@@ -116,10 +118,11 @@ jobs:
                   }
               }
           '''
-              if "release {" not in app_text:
-                  app_text = app_text.replace("    buildTypes {", signing + "\\n    buildTypes {", 1)
+              if "signingConfigs {" not in app_text:
+                  app_text = app_text.replace("    buildTypes {", signing + "\n    buildTypes {", 1)
               app_text = app_text.replace("signingConfig signingConfigs.debug", "signingConfig signingConfigs.release")
-          app.write_text(app_text)
+              if "signingConfig signingConfigs.release" not in app_text:
+                  app_text = app_text.replace("release {", "release {\n            signingConfig signingConfigs.release", 1)
           app.write_text(app_text)
 
           # Add required network, microphone, audio, Bluetooth and notification permissions.
