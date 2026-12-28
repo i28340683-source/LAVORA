@@ -82,21 +82,30 @@ manual bootstrap is required because no account is automatically made owner.
 Afterwards, use the protected `setUserRole` callable function for role changes.
 The `setCustomerServiceBadge` function is limited to owner and Super Admin accounts.
 
-## 4. Features still requiring implementation or provider configuration
+## 4. Features present in the repository
 
-- FlutterFire initialization and generated platform configuration.
-- UI and LiveKit connection for creating, listing, joining and leaving rooms,
-  microphone permissions and speaker-seat moderation.
-- User profile editing and image upload with Storage rules.
-- Administration screens connected to role promotion and customer-service badge functions.
-- Agency hierarchy, agency-supervisor tools and commission ledger.
-- Gifts, coin purchases, withdrawals and payment-provider webhooks.
-- Content moderation, reporting and account suspension.
+The following features have implementation in the Flutter app and/or Firebase Functions:
 
-Payment providers, payouts, tax/KYC rules and supported countries must be selected
-and approved before real-money balances or withdrawals can be enabled. Do not store
-or credit wallet balances from the client app. Production money movement must be
-implemented with server-verified provider webhooks and immutable transaction records.
+- Email and phone registration flows, email/password login and password reset.
+- Live room creation, room listing, LiveKit connection/token requests, room closing and speaker-seat moderation.
+- User profile editing and profile-photo upload to Firebase Storage.
+- Agency creation, member assignment/removal and agency supervisor permissions.
+- Wallet summary, in-room gifts and server-side coin ledger entries.
+- Daily login rewards and the host microphone task (two hours per day for 50,000 coins).
+- Administration role changes and customer-service badge management.
+- Customer-service ticket handling.
+
+These are code-level implementations only. Each Firebase-backed feature remains unavailable until the correct Firebase project is configured, the required products are enabled, Firestore indexes/rules and Cloud Functions are deployed, and the LiveKit service is configured and tested. A feature appearing in the source code does not mean it is active in a live app.
+
+## 4.1 Still required before production
+
+- Generate and add the real `lib/firebase_options.dart` using FlutterFire CLI, plus the correct Android/iOS platform configuration files.
+- Enable the required Firebase Authentication providers, create Firestore and Storage, and deploy the repository rules and indexes.
+- Deploy Cloud Functions and configure the three LiveKit secrets. Test microphone permissions, speaker promotion and room reconnection on real Android and iOS devices.
+- Integrate a real payment provider for coin top-ups and cash withdrawals. Provider webhooks must verify every payment and payout on the server before balances change.
+- Confirm supported countries, payout methods, identity checks, fees and legal requirements with the selected payment providers. Do not advertise worldwide payouts until provider coverage is verified.
+- Complete security, abuse-reporting, moderation, load and recovery tests before public release.
+
 
 ## 5. Build status
 
