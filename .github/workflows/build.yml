@@ -74,6 +74,52 @@ jobs:
               app_text = app_text.replace("targetSdkVersion flutter.targetSdkVersion", "targetSdkVersion 34")
               if "multiDexEnabled true" not in app_text:
                   app_text = app_text.replace("defaultConfig {", "defaultConfig {\n        multiDexEnabled true", 1)
+          # Configure release signing from the private key.properties created by CI.
+          if app.suffix == ".kts":
+              if "import java.util.Properties" not in app_text:
+                  app_text = "import java.util.Properties\\n" + app_text
+              props = '''val keystoreProperties = Properties()
+          val keystorePropertiesFile = rootProject.file("key.properties")
+          if (keystorePropertiesFile.exists()) {
+              keystoreProperties.load(keystorePropertiesFile.inputStream())
+          }
+          '''
+              if "val keystoreProperties = Properties()" not in app_text:
+                  app_text = app_text.replace("android {", props + "\\nandroid {", 1)
+              signing = '''    signingConfigs {
+                  create("release") {
+                      keyAlias = keystoreProperties["keyAlias"] as String
+                      keyPassword = keystoreProperties["keyPassword"] as String
+                      storeFile = file(keystoreProperties["storeFile"] as String)
+                      storePassword = keystoreProperties["storePassword"] as String
+                  }
+              }
+          '''
+              if "create(\"release\")" not in app_text:
+                  app_text = app_text.replace("    buildTypes {", signing + "\\n    buildTypes {", 1)
+              app_text = app_text.replace('signingConfig = signingConfigs.getByName("debug")', 'signingConfig = signingConfigs.getByName("release")')
+          else:
+              if "keystoreProperties = new Properties()" not in app_text:
+                  props = '''def keystoreProperties = new Properties()
+          def keystorePropertiesFile = rootProject.file('key.properties')
+          if (keystorePropertiesFile.exists()) {
+              keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
+          }
+          '''
+                  app_text = app_text.replace("android {", props + "\\nandroid {", 1)
+              signing = '''    signingConfigs {
+                  release {
+                      keyAlias keystoreProperties['keyAlias']
+                      keyPassword keystoreProperties['keyPassword']
+                      storeFile file(keystoreProperties['storeFile'])
+                      storePassword keystoreProperties['storePassword']
+                  }
+              }
+          '''
+              if "release {" not in app_text:
+                  app_text = app_text.replace("    buildTypes {", signing + "\\n    buildTypes {", 1)
+              app_text = app_text.replace("signingConfig signingConfigs.debug", "signingConfig signingConfigs.release")
+          app.write_text(app_text)
           app.write_text(app_text)
 
           # Add required network, microphone, audio, Bluetooth and notification permissions.
@@ -99,6 +145,26 @@ jobs:
               manifest_text = manifest_text[:close + 1] + "\n" + lines + manifest_text[close + 1:]
               manifest.write_text(manifest_text)
           PY
+
+      - name: تجهيز مفتاح توقيع Android بشكل آمن
+        env:
+          LAVORA_KEYSTORE_BASE64: ${{ secrets.LAVORA_KEYSTORE_BASE64 }}
+          LAVORA_KEYSTORE_PASSWORD: ${{ secrets.LAVORA_KEYSTORE_PASSWORD }}
+          LAVORA_KEY_ALIAS: ${{ secrets.LAVORA_KEY_ALIAS }}
+          LAVORA_KEY_PASSWORD: ${{ secrets.LAVORA_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$LAVORA_KEYSTORE_BASE64" || { echo "Missing GitHub Actions secret: LAVORA_KEYSTORE_BASE64"; exit 1; }
+          test -n "$LAVORA_KEYSTORE_PASSWORD" || { echo "Missing GitHub Actions secret: LAVORA_KEYSTORE_PASSWORD"; exit 1; }
+          test -n "$LAVORA_KEY_ALIAS" || { echo "Missing GitHub Actions secret: LAVORA_KEY_ALIAS"; exit 1; }
+          test -n "$LAVORA_KEY_PASSWORD" || { echo "Missing GitHub Actions secret: LAVORA_KEY_PASSWORD"; exit 1; }
+          printf '%s' "$LAVORA_KEYSTORE_BASE64" | base64 --decode > android/app/keystore.jks
+          cat > android/key.properties <<EOF
+          storePassword=$LAVORA_KEYSTORE_PASSWORD
+          keyPassword=$LAVORA_KEY_PASSWORD
+          keyAlias=$LAVORA_KEY_ALIAS
+          storeFile=app/keystore.jks
+          EOF
 
       - name: إزالة اختبار Flutter الافتراضي غير المطابق للتطبيق
         run: rm -f test/widget_test.dart
@@ -128,6 +194,15 @@ jobs:
         with:
           name: app-release
           path: build/app/outputs/flutter-apk/app-release.apk
+
+      - name: بناء حزمة Google Play الموقعة
+        run: flutter build appbundle --release
+
+      - name: رفع حزمة Google Play
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-release-aab
+          path: build/app/outputs/bundle/release/app-release.aab
 
       - name: بناء نسخة الويب للتثبيت من Chrome
         run: flutter build web --release --base-href /LAVORA/
