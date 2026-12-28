@@ -2,7 +2,7 @@ import { initializeApp } from "firebase-admin/app";
 import { getFirestore, FieldValue, type DocumentReference } from "firebase-admin/firestore";
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { defineSecret } from "firebase-functions/params";
-import { AccessToken } from "livekit-server-sdk";
+import { AccessToken, RoomServiceClient } from "livekit-server-sdk";
 
 initializeApp();
 const db = getFirestore();
@@ -351,11 +351,23 @@ export const createRoomToken = onCall(
 );
 
 
+async function hasLiveMicrophone(roomId: string, uid: string): Promise<boolean> {
+  const service = new RoomServiceClient(livekitUrl.value(), livekitApiKey.value(), livekitApiSecret.value());
+  const participants = await service.listParticipants(roomId);
+  const participant = participants.find((item) => item.identity === uid);
+  if (!participant) return false;
+  return (participant.tracks ?? []).some((track) =>
+    String(track.source).toUpperCase().includes("MICROPHONE") && track.muted !== true
+  );
+}
+
 const MIC_DAILY_TARGET_SECONDS = 2 * 60 * 60;
 const MIC_DAILY_REWARD_COINS = 50000;
 const MIC_HEARTBEAT_MAX_SECONDS = 90;
 
-export const startMicRewardSession = onCall(async (request) => {
+export const startMicRewardSession = onCall(
+  { secrets: [livekitApiKey, livekitApiSecret, livekitUrl] },
+  async (request) => {
   const uid = requireUid(request);
   await requireActiveUser(uid);
   const roomId = String(request.data?.roomId ?? "").trim();
@@ -364,6 +376,9 @@ export const startMicRewardSession = onCall(async (request) => {
   if (!roomSnap.exists || roomSnap.data()?.status !== "open" ||
       roomSnap.data()?.hostUid !== uid) {
     throw new HttpsError("permission-denied", "مكافأة المايك متاحة لمضيف الغرفة فقط.");
+  }
+  if (!(await hasLiveMicrophone(roomId, uid))) {
+    throw new HttpsError("failed-precondition", "يجب تشغيل الميكروفون فعلياً داخل الغرفة لبدء المهمة.");
   }
   const today = utcDayKey();
   const sessionRef = db.collection("micRewardSessions").doc(uid);
@@ -386,7 +401,8 @@ export const startMicRewardSession = onCall(async (request) => {
     }, { merge: true });
   });
   return { success: true, dailyTargetSeconds: MIC_DAILY_TARGET_SECONDS, rewardCoins: MIC_DAILY_REWARD_COINS };
-});
+  }
+);
 
 async function updateMicRewardSession(uid: string, stop: boolean) {
   const sessionRef = db.collection("micRewardSessions").doc(uid);
@@ -481,10 +497,18 @@ export const getMicRewardStatus = onCall(async (request) => {
   };
 });
 
-export const heartbeatMicRewardSession = onCall(async (request) => {
-  const uid = requireUid(request);
-  return updateMicRewardSession(uid, false);
-});
+export const heartbeatMicRewardSession = onCall(
+  { secrets: [livekitApiKey, livekitApiSecret, livekitUrl] },
+  async (request) => {
+    const uid = requireUid(request);
+    const session = await db.collection("micRewardSessions").doc(uid).get();
+    const roomId = String(session.data()?.roomId ?? "");
+    if (!roomId || !(await hasLiveMicrophone(roomId, uid))) {
+      return updateMicRewardSession(uid, true);
+    }
+    return updateMicRewardSession(uid, false);
+  }
+);
 
 export const stopMicRewardSession = onCall(async (request) => {
   const uid = requireUid(request);
