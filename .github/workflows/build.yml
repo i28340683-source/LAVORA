@@ -85,7 +85,13 @@ jobs:
           path: build/app/outputs/flutter-apk/app-release.apk
 
       - name: بناء نسخة الويب للتثبيت من Chrome
-        run: flutter build web --release
+        run: flutter build web --release --base-href /LAVORA/
+
+      - name: التحقق من ملفات تشغيل Flutter Web
+        run: |
+          test -s build/web/index.html
+          test -s build/web/flutter_bootstrap.js
+          test -s build/web/main.dart.js
 
       - name: رفع نسخة الويب
         uses: actions/upload-artifact@v4
