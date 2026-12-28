@@ -1,4 +1,6 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/material.dart';
 import 'package:lavora/invitation_service.dart';
 
@@ -40,6 +42,47 @@ class _RegisterScreenState extends State<RegisterScreen>
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(message)),
     );
+  }
+
+
+  Future<void> _completeProfileWithoutCloudFunction(String code) async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) throw StateError('جلسة تسجيل الدخول غير موجودة.');
+    if (code.trim().isNotEmpty) {
+      throw StateError('إكمال التسجيل برمز الدعوة يتطلب تفعيل خدمة Firebase Functions.');
+    }
+    await user.reload();
+    await user.getIdToken(true);
+    final refreshedUser = FirebaseAuth.instance.currentUser;
+    if (refreshedUser == null ||
+        (!refreshedUser.emailVerified && refreshedUser.phoneNumber == null)) {
+      throw StateError('يجب تأكيد البريد أو رقم الهاتف أولاً.');
+    }
+    await FirebaseFirestore.instance.collection('users').doc(refreshedUser.uid).set({
+      'uid': refreshedUser.uid,
+      if (refreshedUser.emailVerified && refreshedUser.email != null)
+        'email': refreshedUser.email,
+      if (refreshedUser.phoneNumber != null)
+        'phoneNumber': refreshedUser.phoneNumber,
+      'role': 'user',
+      'accountStatus': 'active',
+      'createdAt': FieldValue.serverTimestamp(),
+      'inviteCode': 'LAV-${refreshedUser.uid.toUpperCase()}',
+      'invitedCount': 0,
+      'invitationRewards': 0,
+    });
+  }
+
+  Future<void> _completeRegistration(String code) async {
+    try {
+      await InvitationService().completeRegistration(code);
+    } on FirebaseFunctionsException catch (error) {
+      if (code.trim().isNotEmpty ||
+          !['unavailable', 'not-found'].contains(error.code)) {
+        rethrow;
+      }
+      await _completeProfileWithoutCloudFunction(code);
+    }
   }
 
   Future<void> registerEmail() async {
@@ -90,7 +133,7 @@ class _RegisterScreenState extends State<RegisterScreen>
         return;
       }
 
-      await InvitationService().completeRegistration(normalizedInviteCode);
+      await _completeRegistration(normalizedInviteCode);
       if (!mounted) return;
       showMessage('تم إنشاء الحساب بنجاح.');
       Navigator.pop(context);
@@ -180,7 +223,7 @@ class _RegisterScreenState extends State<RegisterScreen>
   Future<void> finishPhoneRegistration(PhoneAuthCredential credential) async {
     try {
       await FirebaseAuth.instance.signInWithCredential(credential);
-      await InvitationService().completeRegistration(inviteCode.text);
+      await _completeRegistration(inviteCode.text);
       if (!mounted) return;
       showMessage('تم تأكيد رقم الهاتف وإنشاء الحساب بنجاح.');
       Navigator.pop(context);
