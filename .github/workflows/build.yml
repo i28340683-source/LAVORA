@@ -1,5 +1,10 @@
 name: تشغيل مكتبات لافورا
 
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
 on:
   workflow_dispatch:
   push:
@@ -103,3 +108,19 @@ jobs:
         with:
           name: lavora-web
           path: build/web/
+
+      - name: تجهيز ملفات GitHub Pages
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/web
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: نشر LAVORA على GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
