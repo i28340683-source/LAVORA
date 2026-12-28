@@ -16,8 +16,28 @@ service cloud.firestore {
       allow read: if signedIn() && request.auth.uid == uid;
       // Users may edit profile presentation only. Roles, badges, balances,
       // invitation counters and account status are server-managed.
-      // Only the Admin SDK registration function may create user profiles.
-      allow create: if false;
+      // A verified user may create only their own basic profile if callable
+      // Functions are unavailable on the Firebase no-cost plan. Privileged
+      // fields and wallet data cannot be supplied by the client.
+      allow create: if signedIn()
+        && request.auth.uid == uid
+        && (request.auth.token.email_verified == true
+          || request.auth.token.phone_number is string)
+        && request.resource.data.keys().hasOnly([
+          'uid', 'email', 'phoneNumber', 'role', 'accountStatus',
+          'createdAt', 'inviteCode', 'invitedCount', 'invitationRewards'
+        ])
+        && request.resource.data.uid == uid
+        && request.resource.data.role == 'user'
+        && request.resource.data.accountStatus == 'active'
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.inviteCode == 'LAV-' + uid.upper()
+        && request.resource.data.invitedCount == 0
+        && request.resource.data.invitationRewards == 0
+        && ((request.auth.token.email_verified == true
+              && request.resource.data.email == request.auth.token.email)
+            || (request.auth.token.phone_number is string
+              && request.resource.data.phoneNumber == request.auth.token.phone_number));
       allow update: if signedIn() && request.auth.uid == uid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           'displayName', 'photoUrl', 'bio'
