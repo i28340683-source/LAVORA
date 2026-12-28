@@ -62,7 +62,42 @@ jobs:
                              if app.suffix == ".kts" else
                              "    id 'com.google.gms.google-services'\n")
               app_text = app_text.replace(marker, marker + "\n" + declaration, 1)
-              app.write_text(app_text)
+
+          # Keep Android build settings compatible with the app's Firebase/LiveKit packages.
+          if app.suffix == ".kts":
+              app_text = app_text.replace("minSdk = flutter.minSdkVersion", "minSdk = 23")
+              app_text = app_text.replace("targetSdk = flutter.targetSdkVersion", "targetSdk = 34")
+              if "multiDexEnabled = true" not in app_text:
+                  app_text = app_text.replace("defaultConfig {", "defaultConfig {\\n        multiDexEnabled = true", 1)
+          else:
+              app_text = app_text.replace("minSdkVersion flutter.minSdkVersion", "minSdkVersion 23")
+              app_text = app_text.replace("targetSdkVersion flutter.targetSdkVersion", "targetSdkVersion 34")
+              if "multiDexEnabled true" not in app_text:
+                  app_text = app_text.replace("defaultConfig {", "defaultConfig {\\n        multiDexEnabled true", 1)
+          app.write_text(app_text)
+
+          # Add required network, microphone, audio, Bluetooth and notification permissions.
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          if not manifest.exists():
+              raise SystemExit("AndroidManifest.xml was not generated")
+          manifest_text = manifest.read_text()
+          permissions = [
+              "android.permission.INTERNET",
+              "android.permission.ACCESS_NETWORK_STATE",
+              "android.permission.RECORD_AUDIO",
+              "android.permission.MODIFY_AUDIO_SETTINGS",
+              "android.permission.BLUETOOTH",
+              "android.permission.BLUETOOTH_CONNECT",
+              "android.permission.WAKE_LOCK",
+              "android.permission.POST_NOTIFICATIONS",
+          ]
+          missing = [p for p in permissions if f'android:name="{p}"' not in manifest_text]
+          if missing:
+              lines = "".join(f'    <uses-permission android:name="{p}" />\\n' for p in missing)
+              manifest_text = manifest_text.replace("<manifest", "<manifest", 1)
+              close = manifest_text.find(">", manifest_text.find("<manifest"))
+              manifest_text = manifest_text[:close + 1] + "\\n" + lines + manifest_text[close + 1:]
+              manifest.write_text(manifest_text)
           PY
 
       - name: إزالة اختبار Flutter الافتراضي غير المطابق للتطبيق
