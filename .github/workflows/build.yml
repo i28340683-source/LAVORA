@@ -157,15 +157,25 @@ jobs:
           LAVORA_KEY_PASSWORD: ${{ secrets.LAVORA_KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          test -n "$LAVORA_KEYSTORE_BASE64" || { echo "Missing GitHub Actions secret: LAVORA_KEYSTORE_BASE64"; exit 1; }
-          test -n "$LAVORA_KEYSTORE_PASSWORD" || { echo "Missing GitHub Actions secret: LAVORA_KEYSTORE_PASSWORD"; exit 1; }
-          test -n "$LAVORA_KEY_ALIAS" || { echo "Missing GitHub Actions secret: LAVORA_KEY_ALIAS"; exit 1; }
-          test -n "$LAVORA_KEY_PASSWORD" || { echo "Missing GitHub Actions secret: LAVORA_KEY_PASSWORD"; exit 1; }
-          printf '%s' "$LAVORA_KEYSTORE_BASE64" | base64 --decode > android/app/keystore.jks
+          if [ -n "$LAVORA_KEYSTORE_BASE64" ] && [ -n "$LAVORA_KEYSTORE_PASSWORD" ] && [ -n "$LAVORA_KEY_ALIAS" ] && [ -n "$LAVORA_KEY_PASSWORD" ]; then
+            echo "Using the permanent LAVORA release keystore."
+            printf '%s' "$LAVORA_KEYSTORE_BASE64" | base64 --decode > android/app/keystore.jks
+            STORE_PASSWORD="$LAVORA_KEYSTORE_PASSWORD"
+            KEY_PASSWORD="$LAVORA_KEY_PASSWORD"
+            KEY_ALIAS="$LAVORA_KEY_ALIAS"
+          else
+            echo "No permanent keystore configured; creating a temporary test-only signing key."
+            mkdir -p "$HOME/.android"
+            keytool -genkeypair -noprompt -keystore "$HOME/.android/lavora-test.jks" -storepass android -keypass android -alias lavora-test -keyalg RSA -keysize 2048 -validity 30 -dname "CN=LAVORA Test, OU=Development, O=LAVORA, L=Beirut, S=Lebanon, C=LB"
+            STORE_PASSWORD=android
+            KEY_PASSWORD=android
+            KEY_ALIAS=lavora-test
+            cp "$HOME/.android/lavora-test.jks" android/app/keystore.jks
+          fi
           cat > android/key.properties <<EOF
-          storePassword=$LAVORA_KEYSTORE_PASSWORD
-          keyPassword=$LAVORA_KEY_PASSWORD
-          keyAlias=$LAVORA_KEY_ALIAS
+          storePassword=$STORE_PASSWORD
+          keyPassword=$KEY_PASSWORD
+          keyAlias=$KEY_ALIAS
           storeFile=app/keystore.jks
           EOF
 
