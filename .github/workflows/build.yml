@@ -18,14 +18,19 @@ jobs:
         with:
           channel: stable
 
+      - name: حفظ إعداد Firebase قبل إنشاء ملفات Android
+        run: |
+          test -f android/app/google-services.json
+          cp android/app/google-services.json /tmp/lavora-google-services.json
+
       - name: إنشاء ملفات Android الأساسية
         run: flutter create --platforms=android,web --org com.lavora --project-name lavora .
 
       - name: ربط إعداد Firebase مع Android
         run: |
-          test -f google-services.json
+          test -f /tmp/lavora-google-services.json
           mkdir -p android/app
-          cp google-services.json android/app/google-services.json
+          cp /tmp/lavora-google-services.json android/app/google-services.json
           python3 - <<'PY'
           from pathlib import Path
 
