@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "1008627207969",
+    "project_id": "circular-byway-34flp",
+    "storage_bucket": "circular-byway-34flp.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1008627207969:android:c766270d5f0f904482b860",
+        "android_client_info": {
+          "package_name": "com.lavora.lavora"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "1008627207969-ulrina2ai75lgrdfm1jjsk74143j9g6i.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyABE-rpBleR7FQK0w21kkolvQZjioLVgiM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1008627207969-ulrina2ai75lgrdfm1jjsk74143j9g6i.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
