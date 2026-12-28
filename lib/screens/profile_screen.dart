@@ -1,5 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_storage/firebase_storage.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:flutter/material.dart';
 import 'login_screen.dart';
 
@@ -12,6 +14,7 @@ class ProfilePage extends StatefulWidget {
 
 class _ProfilePageState extends State<ProfilePage> {
   bool saving = false;
+  bool uploadingAvatar = false;
 
   String roleName(String role) {
     const names = {
@@ -24,6 +27,59 @@ class _ProfilePageState extends State<ProfilePage> {
       'user': 'مستخدم',
     };
     return names[role] ?? 'مستخدم';
+  }
+
+  Future<void> pickAvatar() async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null || uploadingAvatar) return;
+
+    try {
+      final image = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 85,
+        maxWidth: 1200,
+      );
+      if (image == null) return;
+
+      final bytes = await image.readAsBytes();
+      if (bytes.isEmpty || bytes.length > 5 * 1024 * 1024) {
+        throw StateError('حجم الصورة يجب ألا يتجاوز 5 ميغابايت.');
+      }
+
+      final extension = image.name.toLowerCase().split('.').last;
+      final contentType = switch (extension) {
+        'png' => 'image/png',
+        'webp' => 'image/webp',
+        _ => 'image/jpeg',
+      };
+      setState(() => uploadingAvatar = true);
+      final reference = FirebaseStorage.instance
+          .ref()
+          .child('users/${user.uid}/avatar/profile.${contentType == 'image/png' ? 'png' : contentType == 'image/webp' ? 'webp' : 'jpg'}');
+      await reference.putData(
+        bytes,
+        SettableMetadata(contentType: contentType),
+      );
+      final photoUrl = await reference.getDownloadURL();
+      await FirebaseFirestore.instance
+          .collection('users')
+          .doc(user.uid)
+          .update({'photoUrl': photoUrl});
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('تم تحديث الصورة الشخصية.')),
+        );
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('تعذر رفع الصورة: $error')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => uploadingAvatar = false);
+    }
   }
 
   Future<void> editProfile(Map<String, dynamic> data) async {
@@ -110,6 +166,7 @@ class _ProfilePageState extends State<ProfilePage> {
             return const Center(child: Text('لم يتم إنشاء ملف لهذا الحساب بعد.'));
           }
           final displayName = (data['displayName'] ?? 'عضو LAVORA').toString();
+          final photoUrl = (data['photoUrl'] ?? '').toString();
           final role = (data['role'] ?? 'user').toString();
           final badges = Map<String, dynamic>.from(data['badges'] as Map? ?? {});
           final inviteCode = (data['inviteCode'] ?? 'غير متوفر').toString();
@@ -119,9 +176,39 @@ class _ProfilePageState extends State<ProfilePage> {
             padding: const EdgeInsets.all(20),
             children: [
               const SizedBox(height: 12),
-              CircleAvatar(radius: 48,
-                backgroundColor: Colors.deepPurple.shade300,
-                child: const Icon(Icons.person, size: 52, color: Colors.white)),
+              Center(
+                child: InkWell(
+                  onTap: uploadingAvatar ? null : pickAvatar,
+                  customBorder: const CircleBorder(),
+                  child: Stack(
+                    children: [
+                      CircleAvatar(
+                        radius: 48,
+                        backgroundColor: Colors.deepPurple.shade300,
+                        backgroundImage: photoUrl.isNotEmpty ? NetworkImage(photoUrl) : null,
+                        child: photoUrl.isEmpty
+                            ? const Icon(Icons.person, size: 52, color: Colors.white)
+                            : null,
+                      ),
+                      Positioned(
+                        bottom: 0,
+                        right: 0,
+                        child: CircleAvatar(
+                          radius: 16,
+                          backgroundColor: Colors.deepPurple,
+                          child: uploadingAvatar
+                              ? const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                )
+                              : const Icon(Icons.camera_alt, size: 17, color: Colors.white),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
               const SizedBox(height: 14),
               Center(child: Text(displayName,
                 style: Theme.of(context).textTheme.headlineSmall)),
