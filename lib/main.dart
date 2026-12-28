@@ -5,6 +5,10 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'firebase_options.dart';
 import 'screens/login_screen.dart';
 
+const bgColor = Color(0xFF1A0F05);
+const goldColor = Color(0xFFF5C542);
+const cardColor = Color(0xFF2A1A0A);
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   var firebaseReady = false;
@@ -36,11 +40,13 @@ class LavoraApp extends StatelessWidget {
         debugShowCheckedModeBanner: false,
         title: 'LAVORA',
         theme: ThemeData.dark().copyWith(
-          scaffoldBackgroundColor: const Color(0xFF171326),
-          primaryColor: Colors.deepPurple,
+          scaffoldBackgroundColor: bgColor,
+          cardColor: cardColor,
+          primaryColor: goldColor,
           colorScheme: ColorScheme.fromSeed(
-            seedColor: const Color(0xFFB68CFF),
+            seedColor: goldColor,
             brightness: Brightness.dark,
+            surface: cardColor,
           ),
         ),
         home: LoginScreen(firebaseReady: firebaseReady),
