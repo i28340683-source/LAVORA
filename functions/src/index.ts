@@ -459,6 +459,28 @@ async function updateMicRewardSession(uid: string, stop: boolean) {
   });
 }
 
+export const getMicRewardStatus = onCall(async (request) => {
+  const uid = requireUid(request);
+  await requireActiveUser(uid);
+  const today = utcDayKey();
+  const sessionSnap = await db.collection("micRewardSessions").doc(uid).get();
+  const claimSnap = await db.collection("micRewardClaims").doc(uid + "_" + today).get();
+  const data = sessionSnap.data();
+  const sameDay = data?.day === today;
+  const last = data?.lastHeartbeatAt;
+  const elapsed = sameDay && data?.active === true && last && typeof last.toMillis === "function"
+    ? Math.max(0, Math.min(MIC_HEARTBEAT_MAX_SECONDS, Math.floor((Date.now() - last.toMillis()) / 1000)))
+    : 0;
+  return {
+    day: today,
+    accumulatedSeconds: (sameDay ? Number(data?.accumulatedSeconds ?? 0) : 0) + elapsed,
+    requiredSeconds: MIC_DAILY_TARGET_SECONDS,
+    rewardCoins: MIC_DAILY_REWARD_COINS,
+    rewarded: claimSnap.exists,
+    active: sameDay && data?.active === true
+  };
+});
+
 export const heartbeatMicRewardSession = onCall(async (request) => {
   const uid = requireUid(request);
   return updateMicRewardSession(uid, false);
