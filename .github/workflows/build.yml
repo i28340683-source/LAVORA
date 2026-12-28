@@ -66,6 +66,11 @@ jobs:
       - name: تثبيت مكتبات Flutter
         run: flutter pub get
 
+      - name: تجهيز Node.js لخدمات Firebase
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
       - name: فحص وبناء خدمات الخادم
         run: |
           cd functions
