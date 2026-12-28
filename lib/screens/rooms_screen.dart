@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -149,19 +150,134 @@ class _LiveRoomPage extends StatefulWidget {
 class _LiveRoomPageState extends State<_LiveRoomPage> {
   bool microphoneOn = false;
   bool leaving = false;
+  int micRewardSeconds = 0;
+  bool micRewardClaimed = false;
+  Timer? micRewardHeartbeat;
+  bool micRewardSessionStarted = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.isHost) _refreshMicRewardStatus();
+  }
+
+  Future<void> _refreshMicRewardStatus() async {
+    try {
+      final result = await FirebaseFunctions.instance.httpsCallable('getMicRewardStatus').call();
+      final data = Map<String, dynamic>.from(result.data as Map);
+      if (!mounted) return;
+      setState(() {
+        micRewardSeconds = (data['accumulatedSeconds'] as num? ?? 0).toInt();
+        micRewardClaimed = data['rewarded'] == true;
+      });
+    } catch (_) {}
+  }
+
+  String _micTime(int seconds) {
+    final safe = seconds.clamp(0, 7200);
+    final hours = safe ~/ 3600;
+    final minutes = (safe % 3600) ~/ 60;
+    final remaining = safe % 60;
+    return hours > 0
+        ? '$hours ساعة و $minutes دقيقة'
+        : minutes > 0 ? '$minutes دقيقة' : '$remaining ثانية';
+  }
+
+  Widget _hostDailyMicTask() {
+    const target = 7200;
+    final progress = (micRewardSeconds / target).clamp(0.0, 1.0);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            const Icon(Icons.task_alt, color: Colors.amber),
+            const SizedBox(width: 8),
+            const Expanded(child: Text('مهام المضيف اليومية',
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16))),
+            Text(micRewardClaimed ? 'مكتملة' : '${(progress * 100).round()}%'),
+          ]),
+          const SizedBox(height: 10),
+          const Text('شغّل المايك لمدة ساعتين اليوم'),
+          const SizedBox(height: 8),
+          LinearProgressIndicator(value: progress, minHeight: 9),
+          const SizedBox(height: 8),
+          Row(children: [
+            Expanded(child: Text(micRewardClaimed
+                ? 'أنجزت المهمة اليوم!'
+                : '${_micTime(micRewardSeconds)} من ساعتين')),
+            const Text('50,000 كوينز',
+              style: TextStyle(color: Colors.amber, fontWeight: FontWeight.bold)),
+          ]),
+          if (micRewardClaimed)
+            const Padding(padding: EdgeInsets.only(top: 6),
+              child: Text('تمت إضافة مكافأتك إلى المحفظة.')),
+        ]),
+      ),
+    );
+  }
+
+  Future<void> _stopMicRewardSession() async {
+    micRewardHeartbeat?.cancel();
+    micRewardHeartbeat = null;
+    if (!micRewardSessionStarted) return;
+    micRewardSessionStarted = false;
+    try {
+      await FirebaseFunctions.instance.httpsCallable('stopMicRewardSession').call();
+    } catch (_) {}
+  }
+
   Future<void> toggleMicrophone() async {
     final next = !microphoneOn;
     try {
       await widget.room.localParticipant?.setMicrophoneEnabled(next);
+      if (next && widget.isHost) {
+        try {
+          await FirebaseFunctions.instance.httpsCallable('startMicRewardSession')
+              .call({'roomId': widget.roomId});
+          micRewardSessionStarted = true;
+          await _refreshMicRewardStatus();
+          micRewardHeartbeat?.cancel();
+          micRewardHeartbeat = Timer.periodic(const Duration(seconds: 60), (_) async {
+            if (!micRewardSessionStarted || !microphoneOn) return;
+            try {
+              final result = await FirebaseFunctions.instance
+                  .httpsCallable('heartbeatMicRewardSession').call();
+              final data = Map<String, dynamic>.from(result.data as Map);
+              if (mounted) setState(() {
+                micRewardSeconds = (data['accumulatedSeconds'] as num? ?? micRewardSeconds).toInt();
+                if (data['rewarded'] == true) micRewardClaimed = true;
+              });
+              if (data['rewardedNow'] == true && mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('مبروك! حصلت على 50,000 كوينز لإكمال ساعتين مايك اليوم.')));
+              }
+            } catch (_) {}
+          });
+        } catch (_) {
+          await widget.room.localParticipant?.setMicrophoneEnabled(false);
+          if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('تعذر بدء احتساب ساعات المايك.')));
+          return;
+        }
+      } else if (!next && widget.isHost) {
+        await _stopMicRewardSession();
+      }
       if (mounted) setState(() => microphoneOn = next);
     } catch (_) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تعذر تشغيل الميكروفون. تحقق من الإذن.')));
+        const SnackBar(content: Text('تعذر تغيير حالة الميكروفون. تحقق من الإذن.')));
     }
   }
+
   Future<void> leave() async {
     if (leaving) return;
     setState(() => leaving = true);
+    if (microphoneOn) {
+      try { await widget.room.localParticipant?.setMicrophoneEnabled(false); } catch (_) {}
+      microphoneOn = false;
+    }
+    await _stopMicRewardSession();
     await widget.room.disconnect();
     if (mounted) Navigator.pop(context);
   }
@@ -262,7 +378,7 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
     }
   }
   @override
-  void dispose() { widget.room.disconnect(); super.dispose(); }
+  void dispose() { micRewardHeartbeat?.cancel(); unawaited(_stopMicRewardSession()); widget.room.disconnect(); super.dispose(); }
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
@@ -279,6 +395,7 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
     body: Center(child: Padding(padding: const EdgeInsets.all(24),
       child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
         const Icon(Icons.graphic_eq, size: 88, color: Colors.amber), const SizedBox(height: 18),
+        if (widget.isHost) ...[_hostDailyMicTask(), const SizedBox(height: 12)],
         Text(widget.title, style: Theme.of(context).textTheme.headlineSmall),
         const SizedBox(height: 8), Text(widget.isHost ? 'أنت مضيف الغرفة' : 'أنت مستمع في الغرفة'),
         const SizedBox(height: 16),

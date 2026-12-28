@@ -2,7 +2,7 @@ import { initializeApp } from "firebase-admin/app";
 import { getFirestore, FieldValue, type DocumentReference } from "firebase-admin/firestore";
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { defineSecret } from "firebase-functions/params";
-import { AccessToken } from "livekit-server-sdk";
+import { AccessToken, RoomServiceClient } from "livekit-server-sdk";
 
 initializeApp();
 const db = getFirestore();
@@ -349,6 +349,171 @@ export const createRoomToken = onCall(
     };
   }
 );
+
+
+async function hasLiveMicrophone(roomId: string, uid: string): Promise<boolean> {
+  const service = new RoomServiceClient(livekitUrl.value(), livekitApiKey.value(), livekitApiSecret.value());
+  const participants = await service.listParticipants(roomId);
+  const participant = participants.find((item) => item.identity === uid);
+  if (!participant) return false;
+  return (participant.tracks ?? []).some((track) =>
+    String(track.source).toUpperCase().includes("MICROPHONE") && track.muted !== true
+  );
+}
+
+const MIC_DAILY_TARGET_SECONDS = 2 * 60 * 60;
+const MIC_DAILY_REWARD_COINS = 50000;
+const MIC_HEARTBEAT_MAX_SECONDS = 90;
+
+export const startMicRewardSession = onCall(
+  { secrets: [livekitApiKey, livekitApiSecret, livekitUrl] },
+  async (request) => {
+  const uid = requireUid(request);
+  await requireActiveUser(uid);
+  const roomId = String(request.data?.roomId ?? "").trim();
+  if (!roomId) throw new HttpsError("invalid-argument", "معرّف الغرفة مطلوب.");
+  const roomSnap = await db.collection("rooms").doc(roomId).get();
+  if (!roomSnap.exists || roomSnap.data()?.status !== "open" ||
+      roomSnap.data()?.hostUid !== uid) {
+    throw new HttpsError("permission-denied", "مكافأة المايك متاحة لمضيف الغرفة فقط.");
+  }
+  if (!(await hasLiveMicrophone(roomId, uid))) {
+    throw new HttpsError("failed-precondition", "يجب تشغيل الميكروفون فعلياً داخل الغرفة لبدء المهمة.");
+  }
+  const today = utcDayKey();
+  const sessionRef = db.collection("micRewardSessions").doc(uid);
+  await db.runTransaction(async (transaction) => {
+    const snap = await transaction.get(sessionRef);
+    const data = snap.data();
+    const lastBeat = data?.lastHeartbeatAt;
+    const staleSession = !lastBeat || typeof lastBeat.toMillis !== "function" ||
+      Date.now() - lastBeat.toMillis() > MIC_HEARTBEAT_MAX_SECONDS * 1000;
+    if (data?.active === true && data.roomId !== roomId && !staleSession) {
+      throw new HttpsError("failed-precondition", "لديك جلسة مايك نشطة في غرفة أخرى.");
+    }
+    transaction.set(sessionRef, {
+      uid, roomId, active: true,
+      day: today,
+      accumulatedSeconds: data?.day === today ? Number(data.accumulatedSeconds ?? 0) : 0,
+      rewarded: data?.day === today ? data.rewarded === true : false,
+      lastHeartbeatAt: FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp()
+    }, { merge: true });
+  });
+  return { success: true, dailyTargetSeconds: MIC_DAILY_TARGET_SECONDS, rewardCoins: MIC_DAILY_REWARD_COINS };
+  }
+);
+
+async function updateMicRewardSession(uid: string, stop: boolean) {
+  const sessionRef = db.collection("micRewardSessions").doc(uid);
+  const userRef = db.collection("users").doc(uid);
+  const walletRef = db.collection("wallets").doc(uid);
+  const today = utcDayKey();
+  return db.runTransaction(async (transaction) => {
+    const sessionSnap = await transaction.get(sessionRef);
+    const userSnap = await transaction.get(userRef);
+    if (!userSnap.exists || userSnap.data()?.accountStatus !== "active") {
+      throw new HttpsError("permission-denied", "الحساب غير نشط.");
+    }
+    if (!sessionSnap.exists || sessionSnap.data()?.active !== true) {
+      return { success: true, active: false, rewarded: false, accumulatedSeconds: 0 };
+    }
+    const session = sessionSnap.data()!;
+    const last = session.lastHeartbeatAt;
+    const elapsed = last && typeof last.toMillis === "function"
+      ? Math.max(0, Math.min(MIC_HEARTBEAT_MAX_SECONDS, Math.floor((Date.now() - last.toMillis()) / 1000)))
+      : 0;
+    const sameDay = session.day === today;
+    const accumulated = (sameDay ? Number(session.accumulatedSeconds ?? 0) : 0) + elapsed;
+    const alreadyRewarded = sameDay && session.rewarded === true;
+    let rewardedNow = false;
+    if (!alreadyRewarded && accumulated >= MIC_DAILY_TARGET_SECONDS) {
+      const claimRef = db.collection("micRewardClaims").doc(uid + "_" + today);
+      const claimSnap = await transaction.get(claimRef);
+      if (!claimSnap.exists) {
+        transaction.set(walletRef, {
+          uid,
+          coins: FieldValue.increment(MIC_DAILY_REWARD_COINS),
+          updatedAt: FieldValue.serverTimestamp()
+        }, { merge: true });
+        const ledgerRef = db.collection("walletTransactions").doc();
+        transaction.create(ledgerRef, {
+          uid,
+          type: "daily_mic_reward",
+          description: "مكافأة إكمال ساعتين مايك يومياً",
+          coinsDelta: MIC_DAILY_REWARD_COINS,
+          earningsDelta: 0,
+          day: today,
+          createdAt: FieldValue.serverTimestamp()
+        });
+        transaction.create(claimRef, {
+          uid, day: today, roomId: session.roomId,
+          durationSeconds: accumulated,
+          coins: MIC_DAILY_REWARD_COINS,
+          createdAt: FieldValue.serverTimestamp()
+        });
+        rewardedNow = true;
+      }
+    }
+    transaction.set(sessionRef, {
+      day: today,
+      accumulatedSeconds: accumulated,
+      rewarded: alreadyRewarded || rewardedNow || (!sameDay ? false : session.rewarded === true),
+      active: !stop,
+      lastHeartbeatAt: FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp()
+    }, { merge: true });
+    return {
+      success: true,
+      active: !stop,
+      rewarded: alreadyRewarded || rewardedNow,
+      rewardedNow,
+      accumulatedSeconds: accumulated,
+      requiredSeconds: MIC_DAILY_TARGET_SECONDS,
+      rewardCoins: MIC_DAILY_REWARD_COINS
+    };
+  });
+}
+
+export const getMicRewardStatus = onCall(async (request) => {
+  const uid = requireUid(request);
+  await requireActiveUser(uid);
+  const today = utcDayKey();
+  const sessionSnap = await db.collection("micRewardSessions").doc(uid).get();
+  const claimSnap = await db.collection("micRewardClaims").doc(uid + "_" + today).get();
+  const data = sessionSnap.data();
+  const sameDay = data?.day === today;
+  const last = data?.lastHeartbeatAt;
+  const elapsed = sameDay && data?.active === true && last && typeof last.toMillis === "function"
+    ? Math.max(0, Math.min(MIC_HEARTBEAT_MAX_SECONDS, Math.floor((Date.now() - last.toMillis()) / 1000)))
+    : 0;
+  return {
+    day: today,
+    accumulatedSeconds: (sameDay ? Number(data?.accumulatedSeconds ?? 0) : 0) + elapsed,
+    requiredSeconds: MIC_DAILY_TARGET_SECONDS,
+    rewardCoins: MIC_DAILY_REWARD_COINS,
+    rewarded: claimSnap.exists,
+    active: sameDay && data?.active === true
+  };
+});
+
+export const heartbeatMicRewardSession = onCall(
+  { secrets: [livekitApiKey, livekitApiSecret, livekitUrl] },
+  async (request) => {
+    const uid = requireUid(request);
+    const session = await db.collection("micRewardSessions").doc(uid).get();
+    const roomId = String(session.data()?.roomId ?? "");
+    if (!roomId || !(await hasLiveMicrophone(roomId, uid))) {
+      return updateMicRewardSession(uid, true);
+    }
+    return updateMicRewardSession(uid, false);
+  }
+);
+
+export const stopMicRewardSession = onCall(async (request) => {
+  const uid = requireUid(request);
+  return updateMicRewardSession(uid, true);
+});
 
 export const closeRoom = onCall(async (request) => {
   const uid = requireUid(request);
