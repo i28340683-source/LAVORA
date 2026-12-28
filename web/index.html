@@ -4,12 +4,40 @@
   <base href="$FLUTTER_BASE_HREF">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#6C3BD1">
+  <meta name="theme-color" content="#1A0F05">
   <meta name="description" content="LAVORA - غرف صوتية اجتماعية مباشرة">
   <link rel="manifest" href="manifest.json">
   <title>LAVORA - لافورا</title>
 </head>
 <body>
+  <button id="installBtn" type="button" style="display:none;background:#F5C542;color:#000;border:0;padding:12px 24px;border-radius:30px;font-weight:bold;margin:12px auto;cursor:pointer;">
+    تثبيت LAVORA ↓
+  </button>
+
+  <script>
+    let deferredPrompt = null;
+    const installBtn = document.getElementById('installBtn');
+
+    window.addEventListener('beforeinstallprompt', (event) => {
+      event.preventDefault();
+      deferredPrompt = event;
+      installBtn.style.display = 'block';
+    });
+
+    installBtn.addEventListener('click', async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      installBtn.style.display = 'none';
+    });
+
+    window.addEventListener('appinstalled', () => {
+      deferredPrompt = null;
+      installBtn.style.display = 'none';
+    });
+  </script>
+
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>
