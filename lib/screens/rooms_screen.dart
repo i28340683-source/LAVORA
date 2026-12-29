@@ -487,6 +487,20 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
     }
   }
 
+  Future<void> setMicCapacity(String roomId, int capacity) async {
+    try {
+      await FirebaseFunctions.instance.httpsCallable('setRoomMicCapacity').call({
+        'roomId': roomId,
+        'capacity': capacity,
+      });
+      message('تم تحديث عدد مقاعد الميكروفون إلى $capacity.');
+    } on FirebaseFunctionsException catch (e) {
+      message(e.message ?? 'تعذر تحديث عدد المقاعد.');
+    } catch (_) {
+      message('تعذر الاتصال بالخادم لتحديث المقاعد.');
+    }
+  }
+
   Future<void> manageSpeaker(bool enabled, [String? selectedUid]) async {
     if (!widget.isHost) return;
     String? targetUid = selectedUid;
@@ -560,14 +574,27 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
           stream: FirebaseFirestore.instance.collection('rooms').doc(widget.roomId).snapshots(),
           builder: (context, snapshot) {
             final data = snapshot.data?.data();
-            final speakers = (data?['speakers'] as List? ?? []).map((e) => e.toString()).take(12).toList();
+            final micCapacity = ((data?['micCapacity'] as num?)?.toInt() ?? 12).clamp(1, 60);
+            final speakers = (data?['speakers'] as List? ?? []).map((e) => e.toString()).take(micCapacity).toList();
             return Card(
               child: Padding(
                 padding: const EdgeInsets.all(12),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Row(children: [
-                    const Expanded(child: Text('مقاعد الميكروفون • 12',
-                      style: TextStyle(fontWeight: FontWeight.bold))),
+                    Expanded(child: Text('مقاعد الميكروفون • $micCapacity',
+                      style: const TextStyle(fontWeight: FontWeight.bold))),
+                    if (widget.isHost)
+                      PopupMenuButton<int>(
+                        tooltip: 'تغيير عدد المقاعد',
+                        initialValue: micCapacity,
+                        onSelected: (value) => setMicCapacity(widget.roomId, value),
+                        itemBuilder: (_) => [1, 2, 4, 6, 8, 10, 12, 20, 30, 40, 50, 60]
+                          .map((value) => PopupMenuItem<int>(
+                            value: value,
+                            child: Text('$value مقعد'),
+                          )).toList(),
+                        icon: const Icon(Icons.tune, color: Color(0xFFE7BD62)),
+                      ),
                     if (widget.isHost)
                       IconButton(
                         tooltip: 'منح مقعد',
@@ -582,7 +609,7 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
                     mainAxisSpacing: 10,
                     crossAxisSpacing: 8,
                     childAspectRatio: .82,
-                    children: List.generate(12, (index) {
+                    children: List.generate(micCapacity, (index) {
                       final occupied = index < speakers.length;
                       final uid = occupied ? speakers[index] : null;
                       final isMe = uid != null && uid == FirebaseAuth.instance.currentUser?.uid;
