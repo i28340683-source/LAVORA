@@ -546,40 +546,59 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
           stream: FirebaseFirestore.instance.collection('rooms').doc(widget.roomId).snapshots(),
           builder: (context, snapshot) {
             final data = snapshot.data?.data();
-            final speakers = (data?['speakers'] as List? ?? []).map((e) => e.toString()).toList();
+            final speakers = (data?['speakers'] as List? ?? []).map((e) => e.toString()).take(12).toList();
             return Card(
               child: Padding(
                 padding: const EdgeInsets.all(12),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Row(children: [
-                    const Expanded(child: Text('مقاعد المتحدثين',
+                    const Expanded(child: Text('مقاعد الميكروفون • 12',
                       style: TextStyle(fontWeight: FontWeight.bold))),
                     if (widget.isHost)
                       IconButton(
                         tooltip: 'منح مقعد',
                         onPressed: () => manageSpeaker(true),
-                        icon: const Icon(Icons.person_add_alt_1),
+                        icon: const Icon(Icons.person_add_alt_1, color: Color(0xFFE7BD62)),
                       ),
                   ]),
-                  if (speakers.isEmpty)
-                    const Text('لا يوجد متحدثون حالياً.')
-                  else
-                    ...speakers.map((uid) => ListTile(
-                      dense: true,
-                      contentPadding: EdgeInsets.zero,
-                      leading: const Icon(Icons.mic, color: Colors.amber),
-                      title: Text(uid == FirebaseAuth.instance.currentUser?.uid
-                          ? 'أنت' : 'مستخدم'),
-                      subtitle: SelectableText(uid),
-                      trailing: widget.isHost &&
-                              uid != FirebaseAuth.instance.currentUser?.uid
-                          ? IconButton(
-                              tooltip: 'إزالة المقعد',
-                              onPressed: () => manageSpeaker(false, uid),
-                              icon: const Icon(Icons.person_remove_alt_1),
-                            )
+                  GridView.count(
+                    crossAxisCount: 4,
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    mainAxisSpacing: 10,
+                    crossAxisSpacing: 8,
+                    childAspectRatio: .82,
+                    children: List.generate(12, (index) {
+                      final occupied = index < speakers.length;
+                      final uid = occupied ? speakers[index] : null;
+                      final isMe = uid != null && uid == FirebaseAuth.instance.currentUser?.uid;
+                      return InkWell(
+                        borderRadius: BorderRadius.circular(16),
+                        onTap: widget.isHost
+                          ? () => occupied
+                              ? (isMe ? null : manageSpeaker(false, uid))
+                              : manageSpeaker(true)
                           : null,
-                    )),
+                        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                          Container(
+                            padding: const EdgeInsets.all(3),
+                            decoration: BoxDecoration(shape: BoxShape.circle,
+                              border: Border.all(color: occupied ? const Color(0xFFE7BD62) : const Color(0xFF75515A))),
+                            child: CircleAvatar(
+                              radius: 22,
+                              backgroundColor: occupied ? const Color(0xFF5A2637) : const Color(0xFF321D24),
+                              child: Icon(occupied ? Icons.mic : Icons.mic_none,
+                                color: occupied ? const Color(0xFFFFD987) : const Color(0xFFB99DA3), size: 20),
+                            ),
+                          ),
+                          const SizedBox(height: 5),
+                          Text(occupied ? (isMe ? 'أنت' : 'متحدث') : 'مقعد ${index + 1}',
+                            maxLines: 1, overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 10, color: Color(0xFFFFEBD0))),
+                        ]),
+                      );
+                    }),
+                  ),
                 ]),
               ),
             );
