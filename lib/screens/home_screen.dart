@@ -1,13 +1,15 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'rooms_screen.dart';
 import 'profile_screen.dart';
-import 'daily_reward_screen.dart';
-import 'admin_screen.dart';
-import 'customer_service_screen.dart';
-import 'agencies_screen.dart';
 import 'wallet_screen.dart';
+import 'admin_screen.dart';
+import 'agencies_screen.dart';
+import 'customer_service_screen.dart';
+
+const _lavoraBg = Color(0xFF1B0D10);
+const _lavoraPanel = Color(0xFF2B151B);
+const _lavoraGold = Color(0xFFE7BD62);
+const _lavoraWine = Color(0xFF5A1E32);
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -16,202 +18,112 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
-  int selectedIndex = 1;
-
-  void openComingSoon(String title, String detail) {
-    showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(title),
-        content: Text(detail),
-        actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('حسناً'))],
-      ),
-    );
-  }
+  int selectedIndex = 0;
 
   @override
   Widget build(BuildContext context) {
     final pages = <Widget>[
-      _DashboardHome(
-        onRooms: () => setState(() => selectedIndex = 1),
-        onWallet: () => Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => const WalletPage()),
-        ),
-        onAgencies: () => Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => const AgenciesPage()),
-        ),
-        onAdmin: () => Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => const AdminPage()),
-        ),
-        onCustomerService: () => Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => const CustomerServicePage()),
-        ),
-      ),
       const RoomsPage(),
+      const _UnavailableTab(title: 'اللحظات', icon: Icons.auto_awesome,
+        detail: 'سيظهر هنا محتوى اللحظات بعد ربط خدمة النشر والتخزين.'),
+      const _UnavailableTab(title: 'الرسائل', icon: Icons.forum_outlined,
+        detail: 'المراسلة الخاصة تحتاج إلى تفعيل خدمة المحادثات وقواعد الخصوصية.'),
       const ProfilePage(),
     ];
-    return Scaffold(
-      body: IndexedStack(index: selectedIndex, children: pages),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: selectedIndex,
-        onDestinationSelected: (index) => setState(() => selectedIndex = index),
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'الرئيسية'),
-          NavigationDestination(icon: Icon(Icons.headphones_outlined), selectedIcon: Icon(Icons.headphones), label: 'الغرف'),
-          NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'حسابي'),
-        ],
+    return Theme(
+      data: Theme.of(context).copyWith(
+        scaffoldBackgroundColor: _lavoraBg,
+        appBarTheme: const AppBarTheme(
+          backgroundColor: _lavoraBg, foregroundColor: Color(0xFFFFF2D8),
+          elevation: 0, centerTitle: true,
+        ),
+        cardTheme: CardThemeData(
+          color: _lavoraPanel, elevation: 0,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22),
+            side: BorderSide(color: _lavoraGold.withOpacity(.18))),
+        ),
+        colorScheme: Theme.of(context).colorScheme.copyWith(
+          primary: _lavoraGold, secondary: _lavoraGold,
+          surface: _lavoraPanel, onSurface: const Color(0xFFFFF2D8),
+        ),
       ),
-    );
-  }
-}
-
-class _DashboardHome extends StatelessWidget {
-  const _DashboardHome({required this.onRooms, required this.onWallet, required this.onAgencies, required this.onAdmin, required this.onCustomerService});
-  final VoidCallback onRooms;
-  final VoidCallback onWallet;
-  final VoidCallback onAgencies;
-  final VoidCallback onAdmin;
-  final VoidCallback onCustomerService;
-
-  @override
-  Widget build(BuildContext context) {
-    final user = FirebaseAuth.instance.currentUser;
-    final profile = user == null ? null : FirebaseFirestore.instance.collection('users').doc(user.uid);
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('LAVORA • لافورا'),
-        centerTitle: true,
-        actions: [IconButton(tooltip: 'حسابي', onPressed: () {
-          Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ProfilePage()));
-        }, icon: const Icon(Icons.account_circle_outlined))],
-      ),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(18, 12, 18, 28),
-          children: [
-            Container(
-              padding: const EdgeInsets.all(22),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(24),
-                gradient: const LinearGradient(
-                  begin: Alignment.topRight, end: Alignment.bottomLeft,
-                  colors: [Color(0xFF6542A6), Color(0xFF241B3B), Color(0xFF171326)],
-                ),
-                border: Border.all(color: const Color(0xFFB68CFF).withOpacity(.35)),
-              ),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Row(children: [
-                  Icon(Icons.graphic_eq, color: Colors.amber, size: 30),
-                  SizedBox(width: 8),
-                  Text('LAVORA', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, letterSpacing: 2)),
-                ]),
-                const SizedBox(height: 18),
-                const Text('صوتك يجمعنا', style: TextStyle(fontSize: 27, fontWeight: FontWeight.bold)),
-                const SizedBox(height: 7),
-                const Text('ادخل غرفتك المفضلة، تعرّف إلى أصدقاء جدد وشارك اللحظات الصوتية.'),
-                const SizedBox(height: 20),
-                FilledButton.icon(
-                  onPressed: onRooms,
-                  icon: const Icon(Icons.headphones),
-                  label: const Text('استكشف الغرف الصوتية'),
-                ),
-              ]),
+      child: Scaffold(
+        body: IndexedStack(index: selectedIndex, children: pages),
+        extendBody: true,
+        bottomNavigationBar: SafeArea(
+          minimum: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 9),
+            decoration: BoxDecoration(
+              color: const Color(0xFF28141A),
+              borderRadius: BorderRadius.circular(28),
+              border: Border.all(color: _lavoraGold.withOpacity(.75), width: 1.2),
+              boxShadow: [BoxShadow(color: Colors.black.withOpacity(.35),
+                blurRadius: 18, offset: const Offset(0, 7))],
             ),
-            const SizedBox(height: 20),
-            if (profile != null)
-              StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-                stream: profile.snapshots(),
-                builder: (context, snapshot) {
-                  final data = snapshot.data?.data();
-                  final name = (data?['displayName'] ?? user?.email?.split('@').first ?? 'عضو لافورا').toString();
-                  return Card(
-                    child: ListTile(
-                      leading: const CircleAvatar(child: Icon(Icons.person)),
-                      title: Text('أهلاً، $name'),
-                      subtitle: const Text('نتمنى لك وقتاً ممتعاً في لافورا'),
-                      trailing: const Icon(Icons.waving_hand_outlined, color: Colors.amber),
-                    ),
-                  );
-                },
-              ),
-            const SizedBox(height: 14),
-            Card(
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(
-                onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const DailyRewardPage())),
-                child: const Padding(
-                  padding: EdgeInsets.all(16),
-                  child: Row(children: [
-                    CircleAvatar(child: Icon(Icons.card_giftcard, color: Colors.amber)),
-                    SizedBox(width: 12),
-                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('مكافأة تسجيل الدخول اليومي', style: TextStyle(fontWeight: FontWeight.bold)),
-                      SizedBox(height: 4),
-                      Text('اجمع كوينز وإطارات ودخوليات كل يوم'),
-                    ])),
-                    Icon(Icons.chevron_right),
-                  ]),
-                ),
-              ),
-            ),
-            const SizedBox(height: 10),
-            const Text('خدمات لافورا', style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 12),
-            GridView.count(
-              crossAxisCount: 2,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              mainAxisSpacing: 12,
-              crossAxisSpacing: 12,
-              childAspectRatio: 1.18,
-              children: [
-                _ServiceTile(icon: Icons.mic, title: 'الغرف الصوتية', subtitle: 'استمع وتحدث مباشرة', onTap: onRooms, color: const Color(0xFF8C65D6)),
-                _ServiceTile(icon: Icons.account_balance_wallet_outlined, title: 'المحفظة', subtitle: 'الرصيد والمعاملات', onTap: onWallet, color: const Color(0xFF3E9B91)),
-                _ServiceTile(icon: Icons.groups_outlined, title: 'الوكالات', subtitle: 'الوكلاء والمشرفون', onTap: onAgencies, color: const Color(0xFFB77B48)),
-                _ServiceTile(icon: Icons.admin_panel_settings_outlined, title: 'الإدارة', subtitle: 'إدارة وصلاحيات', onTap: onAdmin, color: const Color(0xFF557FC2)),
-                _ServiceTile(icon: Icons.headset_mic_rounded, title: 'خدمة العملاء', subtitle: 'الدعم والمساعدة', onTap: onCustomerService, color: const Color(0xFF48BFAF)),
-              ],
-            ),
-            const SizedBox(height: 18),
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(15),
-                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Icon(Icons.shield_outlined, color: Colors.amber),
-                  const SizedBox(width: 10),
-                  Expanded(child: Text('نحافظ على مجتمع آمن ومحترم. يرجى الالتزام بقواعد الاحترام داخل الغرف وعدم مشاركة محتوى مخالف.')),
-                ]),
-              ),
-            ),
-          ],
+            child: Row(children: [
+              _NavItem(icon: Icons.meeting_room_outlined, label: 'الغرف',
+                selected: selectedIndex == 0, onTap: () => setState(() => selectedIndex = 0)),
+              _NavItem(icon: Icons.auto_awesome_outlined, label: 'اللحظات',
+                selected: selectedIndex == 1, onTap: () => setState(() => selectedIndex = 1)),
+              _NavItem(icon: Icons.chat_bubble_outline, label: 'الرسائل',
+                selected: selectedIndex == 2, onTap: () => setState(() => selectedIndex = 2)),
+              _NavItem(icon: Icons.person_outline, label: 'أنا',
+                selected: selectedIndex == 3, onTap: () => setState(() => selectedIndex = 3)),
+            ]),
+          ),
         ),
       ),
     );
   }
 }
 
-class _ServiceTile extends StatelessWidget {
-  const _ServiceTile({required this.icon, required this.title, required this.subtitle, required this.onTap, required this.color});
+class _NavItem extends StatelessWidget {
+  const _NavItem({required this.icon, required this.label, required this.selected, required this.onTap});
   final IconData icon;
-  final String title;
-  final String subtitle;
+  final String label;
+  final bool selected;
   final VoidCallback onTap;
-  final Color color;
   @override
-  Widget build(BuildContext context) => Card(
-    clipBehavior: Clip.antiAlias,
+  Widget build(BuildContext context) => Expanded(
     child: InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.all(15),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
-          CircleAvatar(backgroundColor: color.withOpacity(.18), child: Icon(icon, color: color)),
-          const SizedBox(height: 12),
-          Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-          const SizedBox(height: 4),
-          Text(subtitle, style: Theme.of(context).textTheme.bodySmall),
+      borderRadius: BorderRadius.circular(20), onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 3),
+        decoration: BoxDecoration(
+          color: selected ? _lavoraGold : Colors.transparent,
+          borderRadius: BorderRadius.circular(18),
+        ),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Icon(icon, size: 21, color: selected ? const Color(0xFF321720) : const Color(0xFFD9C5A4)),
+          const SizedBox(height: 3),
+          Text(label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700,
+            color: selected ? const Color(0xFF321720) : const Color(0xFFD9C5A4))),
         ]),
       ),
     ),
+  );
+}
+
+class _UnavailableTab extends StatelessWidget {
+  const _UnavailableTab({required this.title, required this.icon, required this.detail});
+  final String title;
+  final IconData icon;
+  final String detail;
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: Text('$title • LAVORA')),
+    body: Center(child: Padding(
+      padding: const EdgeInsets.all(28),
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        Icon(icon, size: 64, color: _lavoraGold),
+        const SizedBox(height: 18),
+        Text(title, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 10),
+        Text(detail, textAlign: TextAlign.center,
+          style: const TextStyle(color: Color(0xFFD9C5A4), height: 1.5)),
+      ]),
+    )),
   );
 }
