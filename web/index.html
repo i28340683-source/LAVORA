@@ -3,39 +3,116 @@
 <head>
   <base href="$FLUTTER_BASE_HREF">
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#1A0F05">
   <meta name="description" content="LAVORA - غرف صوتية اجتماعية مباشرة">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/svg+xml" href="icons/lavora.svg">
   <title>LAVORA - لافورا</title>
+  <style>
+    #lavora-install-wrap {
+      position: fixed;
+      z-index: 99999;
+      left: 0;
+      right: 0;
+      bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+      display: flex;
+      justify-content: center;
+      padding: 0 18px;
+      pointer-events: none;
+      direction: rtl;
+    }
+    #lavora-install-btn {
+      pointer-events: auto;
+      min-height: 54px;
+      width: min(100%, 340px);
+      border: 1px solid #F7D77A;
+      border-radius: 999px;
+      padding: 12px 24px;
+      background: linear-gradient(135deg, #F8DF83 0%, #D99B25 100%);
+      color: #211303;
+      box-shadow: 0 5px 22px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.45);
+      font: 700 17px system-ui, sans-serif;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+    #lavora-install-btn:active { transform: scale(.98); }
+    #lavora-install-btn[hidden] { display: none; }
+    #lavora-install-note {
+      position: fixed;
+      z-index: 100000;
+      left: 18px;
+      right: 18px;
+      bottom: calc(145px + env(safe-area-inset-bottom, 0px));
+      max-width: 420px;
+      margin: auto;
+      padding: 14px 16px;
+      border: 1px solid #C9A64D;
+      border-radius: 16px;
+      background: #211506;
+      color: #F7E8BD;
+      box-shadow: 0 8px 28px rgba(0,0,0,.5);
+      font: 14px/1.7 system-ui, sans-serif;
+      text-align: right;
+    }
+    #lavora-install-note[hidden] { display: none; }
+  </style>
 </head>
 <body>
-  <button id="installBtn" type="button" style="display:none;background:#F5C542;color:#000;border:0;padding:12px 24px;border-radius:30px;font-weight:bold;margin:12px auto;cursor:pointer;">
-    تثبيت LAVORA ↓
-  </button>
+  <div id="lavora-install-wrap">
+    <button id="lavora-install-btn" type="button" aria-label="تثبيت تطبيق لافورا">
+      ↓ تثبيت LAVORA
+    </button>
+  </div>
+  <div id="lavora-install-note" role="status" hidden></div>
 
   <script>
-    let deferredPrompt = null;
-    const installBtn = document.getElementById('installBtn');
+    (() => {
+      let deferredPrompt = null;
+      const installBtn = document.getElementById('lavora-install-btn');
+      const note = document.getElementById('lavora-install-note');
+      const isStandalone = () =>
+        window.matchMedia('(display-mode: standalone)').matches ||
+        window.navigator.standalone === true;
 
-    window.addEventListener('beforeinstallprompt', (event) => {
-      event.preventDefault();
-      deferredPrompt = event;
-      installBtn.style.display = 'block';
-    });
+      if (isStandalone()) {
+        installBtn.hidden = true;
+      }
 
-    installBtn.addEventListener('click', async () => {
-      if (!deferredPrompt) return;
-      deferredPrompt.prompt();
-      await deferredPrompt.userChoice;
-      deferredPrompt = null;
-      installBtn.style.display = 'none';
-    });
+      window.addEventListener('beforeinstallprompt', (event) => {
+        event.preventDefault();
+        deferredPrompt = event;
+        installBtn.hidden = false;
+      });
 
-    window.addEventListener('appinstalled', () => {
-      deferredPrompt = null;
-      installBtn.style.display = 'none';
-    });
+      installBtn.addEventListener('click', async () => {
+        if (isStandalone()) {
+          installBtn.hidden = true;
+          return;
+        }
+        if (deferredPrompt) {
+          deferredPrompt.prompt();
+          const choice = await deferredPrompt.userChoice;
+          deferredPrompt = null;
+          if (choice && choice.outcome === 'accepted') {
+            installBtn.hidden = true;
+          }
+          return;
+        }
+        note.textContent = 'لتثبيت LAVORA: افتح قائمة Chrome (⋮)، ثم اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية». إذا لم يظهر الخيار، افتح الرابط مباشرة في Chrome وتأكد من اتصال الإنترنت.';
+        note.hidden = false;
+        window.setTimeout(() => { note.hidden = true; }, 7000);
+      });
+
+      window.addEventListener('appinstalled', () => {
+        deferredPrompt = null;
+        installBtn.hidden = true;
+        note.hidden = true;
+      });
+    })();
   </script>
 
   <script src="flutter_bootstrap.js" async></script>
