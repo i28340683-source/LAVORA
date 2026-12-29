@@ -5,6 +5,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:livekit_client/livekit_client.dart' hide ConnectionState;
 import 'package:uuid/uuid.dart';
+import 'package:permission_handler/permission_handler.dart';
 
 class RoomsPage extends StatefulWidget {
   const RoomsPage({super.key});
@@ -373,6 +374,19 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
   Future<void> toggleMicrophone() async {
     final next = !microphoneOn;
     try {
+      if (next) {
+        final permission = await Permission.microphone.request();
+        if (!permission.isGranted) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text(permission.isPermanentlyDenied
+                  ? 'إذن الميكروفون مرفوض نهائياً. فعّله من إعدادات التطبيق.'
+                  : 'اسمح لـ LAVORA باستخدام الميكروفون لتتحدث في الغرفة.')),
+            );
+          }
+          return;
+        }
+      }
       await widget.room.localParticipant?.setMicrophoneEnabled(next);
       if (next && widget.isHost) {
         try {
