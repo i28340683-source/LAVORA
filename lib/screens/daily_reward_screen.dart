@@ -88,12 +88,12 @@ class _DailyRewardPageState extends State<DailyRewardPage> {
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(24),
               gradient: const LinearGradient(
-                colors: [Color(0xFF6B45A8), Color(0xFF241B3B)],
+                colors: [Color(0xFF236B49), Color(0xFF102F26)],
                 begin: Alignment.topRight, end: Alignment.bottomLeft,
               ),
             ),
             child: Column(children: [
-              const Icon(Icons.card_giftcard, size: 66, color: Colors.amber),
+              const Icon(Icons.card_giftcard, size: 66, color: Color(0xFFE7BD62)),
               const SizedBox(height: 12),
               const Text('هدية كل يوم من لافورا', style: TextStyle(fontSize: 23, fontWeight: FontWeight.bold)),
               const SizedBox(height: 8),
