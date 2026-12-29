@@ -306,6 +306,7 @@ export const createRoom = onCall(async (request) => {
     hostName: String(user.displayName ?? "مضيف LAVORA").slice(0, 40),
     status: "open",
     speakers: [uid],
+    micCapacity: 12,
     createdAt: FieldValue.serverTimestamp(),
     updatedAt: FieldValue.serverTimestamp()
   });
@@ -795,6 +796,48 @@ export const assignAgencyMember = onCall(async (request) => {
 });
 
 
+
+export const setRoomMicCapacity = onCall(async (request) => {
+  const actorUid = requireUid(request);
+  const actor = await requireActiveUser(actorUid);
+  const roomId = String(request.data?.roomId ?? "").trim();
+  const capacity = request.data?.capacity;
+  if (!roomId || !Number.isInteger(capacity) || capacity < 1 || capacity > 60) {
+    throw new HttpsError("invalid-argument", "عدد المقاعد يجب أن يكون بين 1 و60.");
+  }
+
+  const roomRef = db.collection("rooms").doc(roomId);
+  await db.runTransaction(async (transaction) => {
+    const roomSnap = await transaction.get(roomRef);
+    if (!roomSnap.exists || roomSnap.data()?.status !== "open") {
+      throw new HttpsError("not-found", "الغرفة غير موجودة أو مغلقة.");
+    }
+    const room = roomSnap.data()!;
+    const isHost = room.hostUid === actorUid;
+    const isGlobalAdmin = ["owner", "superAdmin"].includes(String(actor.role));
+    if (!isHost && !isGlobalAdmin) {
+      throw new HttpsError("permission-denied", "تغيير عدد المقاعد متاح لمضيف الغرفة والإدارة العليا فقط.");
+    }
+    const speakers = Array.isArray(room.speakers) ? room.speakers : [];
+    if (capacity < speakers.length) {
+      throw new HttpsError("failed-precondition", "لا يمكن تقليل المقاعد إلى أقل من عدد المتحدثين الحاليين.");
+    }
+    transaction.update(roomRef, {
+      micCapacity: capacity,
+      updatedAt: FieldValue.serverTimestamp()
+    });
+    const auditRef = db.collection("adminAuditLogs").doc();
+    transaction.create(auditRef, {
+      action: "room_mic_capacity_changed",
+      actorUid,
+      roomId,
+      capacity,
+      createdAt: FieldValue.serverTimestamp()
+    });
+  });
+  return { success: true, capacity };
+});
+
 export const setRoomSpeaker = onCall(async (request) => {
   const actorUid = requireUid(request);
   const actor = await requireActiveUser(actorUid);
@@ -827,8 +870,10 @@ export const setRoomSpeaker = onCall(async (request) => {
     const currentSpeakers = Array.isArray(room.speakers)
       ? room.speakers.map((value: unknown) => String(value))
       : [];
-    if (enabled && !currentSpeakers.includes(targetUid) && currentSpeakers.length >= 12) {
-      throw new HttpsError("resource-exhausted", "اكتملت مقاعد المتحدثين الاثنا عشر في هذه الغرفة.");
+    const micCapacity = Number.isInteger(room.micCapacity) && room.micCapacity >= 1 && room.micCapacity <= 60
+      ? room.micCapacity : 12;
+    if (enabled && !currentSpeakers.includes(targetUid) && currentSpeakers.length >= micCapacity) {
+      throw new HttpsError("resource-exhausted", "اكتملت مقاعد المتحدثين في هذه الغرفة.");
     }
     transaction.update(roomRef, {
       speakers: enabled
