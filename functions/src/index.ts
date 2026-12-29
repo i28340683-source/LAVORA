@@ -845,6 +845,7 @@ export const getWalletSummary = onCall(async (request) => {
   const wallet = walletSnap.data() ?? {};
   return {
     coins: Number(wallet.coins ?? 0),
+    diamonds: Number(wallet.diamonds ?? 0),
     hostEarningsCoins: Number(wallet.hostEarningsCoins ?? 0),
     agencyCommissions: Number(wallet.agencyCommissions ?? 0),
     transactions: ledgerSnap.docs.map((doc) => {
