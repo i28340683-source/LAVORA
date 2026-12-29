@@ -227,15 +227,39 @@ class _ProfilePageState extends State<ProfilePage> {
               const SizedBox(height: 5),
               Center(child: Text('UID: $publicUid', style: const TextStyle(fontSize: 12, color: Color(0xFFE7BD62)))),
               const SizedBox(height: 5),
-              const Center(child: Text('مؤسس LAVORA | المدير الأعلى من لبنان',
-                style: TextStyle(fontSize: 11, color: Color(0xFFD9C5A4))),),
+              if (role == 'owner')
+                const Center(child: Text('المؤسس الرسمي لمنصة LAVORA',
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800,
+                    color: Color(0xFFFF6B6B)))),
+              if (role == 'superAdmin')
+                const Center(child: Text('إدارة LAVORA الرسمية',
+                  style: TextStyle(fontSize: 11, color: Color(0xFFD9C5A4)))),
               const SizedBox(height: 12),
               Wrap(alignment: WrapAlignment.center, spacing: 9, runSpacing: 8, children: [
                 const Chip(avatar: Icon(Icons.workspace_premium, color: Colors.white, size: 17),
-                  backgroundColor: Color(0xFF23834A), label: Text('VIP', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold))),
-                Chip(avatar: const Icon(Icons.workspace_premium, color: Colors.white, size: 17),
-                  backgroundColor: const Color(0xFF9D2635), label: Text(role == 'owner' || role == 'superAdmin' ? 'سوبر أدمن' : roleName(role),
-                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold))),
+                  backgroundColor: Color(0xFF23834A), label: Text('VIP',
+                    style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold))),
+                if (role == 'owner')
+                  const Chip(
+                    avatar: Icon(Icons.stars, color: Colors.white, size: 17),
+                    backgroundColor: Color(0xFFB71C1C),
+                    label: Text('المؤسس',
+                      style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                  ),
+                if (role == 'owner' || role == 'superAdmin')
+                  const Chip(
+                    avatar: Icon(Icons.shield, color: Colors.white, size: 17),
+                    backgroundColor: Color(0xFF8E0000),
+                    label: Text('المشرف الرئيسي',
+                      style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                  ),
+                if (role != 'owner' && role != 'superAdmin')
+                  Chip(
+                    avatar: const Icon(Icons.workspace_premium, color: Colors.white, size: 17),
+                    backgroundColor: const Color(0xFF9D2635),
+                    label: Text(roleName(role),
+                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                  ),
               ]),
               const SizedBox(height: 14),
               Card(child: Padding(padding: const EdgeInsets.symmetric(vertical: 14),
