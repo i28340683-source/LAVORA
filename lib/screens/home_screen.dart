@@ -1,15 +1,9 @@
 import 'package:flutter/material.dart';
 import 'rooms_screen.dart';
 import 'profile_screen.dart';
-import 'wallet_screen.dart';
-import 'admin_screen.dart';
-import 'agencies_screen.dart';
-import 'customer_service_screen.dart';
 
 const _lavoraBg = Color(0xFF1B0D10);
-const _lavoraPanel = Color(0xFF2B151B);
 const _lavoraGold = Color(0xFFE7BD62);
-const _lavoraWine = Color(0xFF5A1E32);
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -25,9 +19,9 @@ class _HomePageState extends State<HomePage> {
     final pages = <Widget>[
       const RoomsPage(),
       const _UnavailableTab(title: 'اللحظات', icon: Icons.auto_awesome,
-        detail: 'سيظهر هنا محتوى اللحظات بعد ربط خدمة النشر والتخزين.'),
+        detail: 'قسم اللحظات لم يُربط بعد بخدمة نشر وتخزين حقيقية.'),
       const _UnavailableTab(title: 'الرسائل', icon: Icons.forum_outlined,
-        detail: 'المراسلة الخاصة تحتاج إلى تفعيل خدمة المحادثات وقواعد الخصوصية.'),
+        detail: 'المراسلة الخاصة لم تُربط بعد بخدمة محادثات آمنة.'),
       const ProfilePage(),
     ];
     return Theme(
@@ -37,14 +31,10 @@ class _HomePageState extends State<HomePage> {
           backgroundColor: _lavoraBg, foregroundColor: Color(0xFFFFF2D8),
           elevation: 0, centerTitle: true,
         ),
-        cardTheme: CardThemeData(
-          color: _lavoraPanel, elevation: 0,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22),
-            side: BorderSide(color: _lavoraGold.withOpacity(.18))),
-        ),
         colorScheme: Theme.of(context).colorScheme.copyWith(
           primary: _lavoraGold, secondary: _lavoraGold,
-          surface: _lavoraPanel, onSurface: const Color(0xFFFFF2D8),
+          surface: const Color(0xFF2B151B),
+          onSurface: const Color(0xFFFFF2D8),
         ),
       ),
       child: Scaffold(
