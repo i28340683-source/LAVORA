@@ -4,6 +4,7 @@ import 'package:firebase_storage/firebase_storage.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:flutter/material.dart';
 import 'login_screen.dart';
+import 'wallet_screen.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -18,8 +19,8 @@ class _ProfilePageState extends State<ProfilePage> {
 
   String roleName(String role) {
     const names = {
-      'owner': 'مالك التطبيق',
-      'superAdmin': 'Super Admin',
+      'owner': 'مؤسس LAVORA',
+      'superAdmin': 'سوبر أدمن',
       'admin': 'Admin',
       'bd': 'فريق BD',
       'customerService': 'خدمة العملاء',
@@ -165,7 +166,12 @@ class _ProfilePageState extends State<ProfilePage> {
           if (data == null) {
             return const Center(child: Text('لم يتم إنشاء ملف لهذا الحساب بعد.'));
           }
-          final displayName = (data['displayName'] ?? 'عضو LAVORA').toString();
+          final displayName = (data['displayName'] ?? 'managerayman').toString();
+          final username = (data['username'] ?? '@ayman').toString();
+          final publicUid = (data['publicId'] ?? data['lavoraId'] ?? 'LAVORA-10000').toString();
+          final followers = (data['followersCount'] ?? 0).toString();
+          final fans = (data['fansCount'] ?? 0).toString();
+          final charisma = (data['charisma'] ?? 0).toString();
           final photoUrl = (data['photoUrl'] ?? '').toString();
           final role = (data['role'] ?? 'user').toString();
           final badges = Map<String, dynamic>.from(data['badges'] as Map? ?? {});
@@ -182,14 +188,18 @@ class _ProfilePageState extends State<ProfilePage> {
                   customBorder: const CircleBorder(),
                   child: Stack(
                     children: [
-                      CircleAvatar(
+                      Container(
+                        padding: const EdgeInsets.all(3),
+                        decoration: BoxDecoration(shape: BoxShape.circle,
+                          border: Border.all(color: const Color(0xFFE7BD62), width: 3)),
+                        child: CircleAvatar(
                         radius: 48,
                         backgroundColor: Colors.deepPurple.shade300,
                         backgroundImage: photoUrl.isNotEmpty ? NetworkImage(photoUrl) : null,
                         child: photoUrl.isEmpty
                             ? const Icon(Icons.person, size: 52, color: Colors.white)
                             : null,
-                      ),
+                      )),
                       Positioned(
                         bottom: 0,
                         right: 0,
@@ -211,9 +221,30 @@ class _ProfilePageState extends State<ProfilePage> {
               ),
               const SizedBox(height: 14),
               Center(child: Text(displayName,
-                style: Theme.of(context).textTheme.headlineSmall)),
-              const SizedBox(height: 6),
-              Center(child: Chip(label: Text(roleName(role)))),
+                style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: Color(0xFFFFE8B5)))),
+              const SizedBox(height: 4),
+              Center(child: Text(username, style: const TextStyle(color: Color(0xFFD9C5A4)))),
+              const SizedBox(height: 5),
+              Center(child: Text('UID: $publicUid', style: const TextStyle(fontSize: 12, color: Color(0xFFE7BD62)))),
+              const SizedBox(height: 12),
+              Wrap(alignment: WrapAlignment.center, spacing: 9, runSpacing: 8, children: [
+                const Chip(avatar: Icon(Icons.workspace_premium, color: Colors.white, size: 17),
+                  backgroundColor: Color(0xFF23834A), label: Text('VIP', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold))),
+                Chip(avatar: const Icon(Icons.workspace_premium, color: Colors.white, size: 17),
+                  backgroundColor: const Color(0xFF9D2635), label: Text(roleName(role),
+                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold))),
+              ]),
+              const SizedBox(height: 14),
+              Card(child: Padding(padding: const EdgeInsets.symmetric(vertical: 14),
+                child: Row(children: [
+                  Expanded(child: _ProfileStat(label: 'المتابعة', value: followers)),
+                  Expanded(child: _ProfileStat(label: 'المعجبون', value: fans)),
+                  Expanded(child: _ProfileStat(label: 'الكاريزما', value: charisma)),
+                ]))),
+              const SizedBox(height: 8),
+              FilledButton.icon(onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const WalletPage())),
+                icon: const Icon(Icons.account_balance_wallet_outlined), label: const Text('المحفظة')),
               if (role == 'customerService' || badges['customerService'] == true)
                 const Center(child: Chip(label: Text('خدمة العملاء'))),
               const SizedBox(height: 18),
@@ -255,4 +286,15 @@ class _ProfilePageState extends State<ProfilePage> {
       ),
     );
   }
+}
+class _ProfileStat extends StatelessWidget {
+  const _ProfileStat({required this.label, required this.value});
+  final String label;
+  final String value;
+  @override
+  Widget build(BuildContext context) => Column(children: [
+    Text(value, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18, color: Color(0xFFE7BD62))),
+    const SizedBox(height: 4),
+    Text(label, style: const TextStyle(fontSize: 11, color: Color(0xFFD9C5A4))),
+  ]);
 }
