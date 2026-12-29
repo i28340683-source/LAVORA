@@ -515,21 +515,41 @@ export const stopMicRewardSession = onCall(async (request) => {
   return updateMicRewardSession(uid, true);
 });
 
-export const closeRoom = onCall(async (request) => {
-  const uid = requireUid(request);
-  await requireActiveUser(uid);
-  const roomId = String(request.data?.roomId ?? "").trim();
-  if (!roomId) throw new HttpsError("invalid-argument", "معرّف الغرفة مطلوب.");
+export const closeRoom = onCall(
+  { secrets: [livekitApiKey, livekitApiSecret, livekitUrl] },
+  async (request) => {
+    const uid = requireUid(request);
+    await requireActiveUser(uid);
+    const roomId = String(request.data?.roomId ?? "").trim();
+    if (!roomId) throw new HttpsError("invalid-argument", "معرّف الغرفة مطلوب.");
 
-  const ref = db.collection("rooms").doc(roomId);
-  const snap = await ref.get();
-  if (!snap.exists) throw new HttpsError("not-found", "الغرفة غير موجودة.");
-  if (snap.data()?.hostUid !== uid) {
-    throw new HttpsError("permission-denied", "إغلاق الغرفة متاح لمضيفها فقط.");
+    const ref = db.collection("rooms").doc(roomId);
+    const snap = await ref.get();
+    if (!snap.exists) throw new HttpsError("not-found", "الغرفة غير موجودة.");
+    if (snap.data()?.hostUid !== uid) {
+      throw new HttpsError("permission-denied", "إغلاق الغرفة متاح لمضيفها فقط.");
+    }
+
+    // Close Firestore first so no new LiveKit access tokens can be issued.
+    if (snap.data()?.status !== "closed") {
+      await ref.update({ status: "closed", closedAt: FieldValue.serverTimestamp() });
+    }
+
+    // Delete the LiveKit room to disconnect everyone currently inside it.
+    // Check first so retrying this callable after a partial failure is safe.
+    const service = new RoomServiceClient(
+      livekitUrl.value(),
+      livekitApiKey.value(),
+      livekitApiSecret.value()
+    );
+    const activeRooms = await service.listRooms([roomId]);
+    if (activeRooms.some((room) => room.name === roomId)) {
+      await service.deleteRoom(roomId);
+    }
+
+    return { success: true };
   }
-  await ref.update({ status: "closed", closedAt: FieldValue.serverTimestamp() });
-  return { success: true };
-});
+);
 
 
 const supportStaffRoles = ["owner", "superAdmin", "admin", "customerService"];
