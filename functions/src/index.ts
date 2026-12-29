@@ -804,6 +804,12 @@ export const setRoomSpeaker = onCall(async (request) => {
     if (targetUid === String(room.hostUid) && !enabled) {
       throw new HttpsError("failed-precondition", "لا يمكن إزالة مقعد مضيف الغرفة.");
     }
+    const currentSpeakers = Array.isArray(room.speakers)
+      ? room.speakers.map((value: unknown) => String(value))
+      : [];
+    if (enabled && !currentSpeakers.includes(targetUid) && currentSpeakers.length >= 12) {
+      throw new HttpsError("resource-exhausted", "اكتملت مقاعد المتحدثين الاثنا عشر في هذه الغرفة.");
+    }
     transaction.update(roomRef, {
       speakers: enabled
         ? FieldValue.arrayUnion(targetUid)
