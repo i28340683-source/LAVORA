@@ -97,40 +97,183 @@ class _RoomsPageState extends State<RoomsPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('الغرف الصوتية - LAVORA'), centerTitle: true,
-      actions: [IconButton(tooltip: 'إنشاء غرفة', onPressed: creating ? null : createRoom,
-        icon: const Icon(Icons.add_circle_outline))]),
+    appBar: AppBar(
+      title: const Text('LAVORA • لافورا', style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: 1)),
+      centerTitle: true,
+      actions: [
+        IconButton(tooltip: 'بحث', onPressed: () => message('البحث في الغرف قيد الإعداد.'),
+          icon: const Icon(Icons.search)),
+      ],
+    ),
     floatingActionButton: FloatingActionButton.extended(
-      onPressed: creating ? null : createRoom, icon: const Icon(Icons.add),
-      label: Text(creating ? 'يرجى الانتظار' : 'إنشاء غرفة')),
+      backgroundColor: const Color(0xFFE7BD62),
+      foregroundColor: const Color(0xFF321720),
+      onPressed: creating ? null : createRoom,
+      icon: const Icon(Icons.add),
+      label: Text(creating ? 'يرجى الانتظار' : 'إنشاء غرفة'),
+    ),
     body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
       stream: FirebaseFirestore.instance.collection('rooms')
           .where('status', isEqualTo: 'open').snapshots(),
       builder: (context, snapshot) {
-        if (snapshot.hasError) return const Center(child: Text('تعذر تحميل الغرف. تحقق من إعداد Firestore.'));
-        if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
         final rooms = snapshot.data?.docs ?? [];
-        if (rooms.isEmpty) return const Center(child: Padding(
-          padding: EdgeInsets.all(28), child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Icon(Icons.headphones, size: 64, color: Colors.amber), SizedBox(height: 14),
-            Text('لا توجد غرف مباشرة الآن'), SizedBox(height: 6),
-            Text('أنشئ أول غرفة وابدأ اللقاء الصوتي.'),
-          ])));
-        return ListView.builder(padding: const EdgeInsets.fromLTRB(16, 16, 16, 90),
-          itemCount: rooms.length, itemBuilder: (context, index) {
-            final doc = rooms[index];
-            final data = doc.data();
-            final title = (data['title'] ?? 'غرفة LAVORA').toString();
-            final hostUid = (data['hostUid'] ?? '').toString();
-            return Card(margin: const EdgeInsets.only(bottom: 12), child: ListTile(
-              leading: const CircleAvatar(child: Icon(Icons.mic, color: Colors.amber)),
-              title: Text(title),
-              subtitle: Text('المضيف: ${data['hostName'] ?? 'مضيف LAVORA'}'),
-              trailing: const Icon(Icons.arrow_forward_ios, size: 18),
-              onTap: () => joinRoom(doc.id, title, hostUid),
-            ));
-          });
-      }),
+        return ListView(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 108),
+          children: [
+            Row(children: [
+              const Text('الرئيسية', style: TextStyle(color: Color(0xFFE7BD62), fontWeight: FontWeight.bold)),
+              const SizedBox(width: 22),
+              TextButton(onPressed: () => message('قسم الأنشطة قيد الإعداد.'),
+                child: const Text('الأنشطة')),
+              const Spacer(),
+              TextButton.icon(onPressed: () => message('اختيار الدولة سيُضاف مع إعدادات المنطقة.'),
+                icon: const Icon(Icons.public, size: 17), label: const Text('دولة')),
+            ]),
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(26),
+                border: Border.all(color: const Color(0xFFFFD987), width: 1.2),
+                gradient: const LinearGradient(
+                  begin: Alignment.topRight, end: Alignment.bottomLeft,
+                  colors: [Color(0xFF8B5527), Color(0xFF54202F), Color(0xFF2B111A)],
+                ),
+              ),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Row(children: [
+                  Icon(Icons.stars_rounded, color: Color(0xFFFFE3A3), size: 26),
+                  SizedBox(width: 8),
+                  Text('LAVORA • WEEKLY STAR', style: TextStyle(color: Color(0xFFFFE3A3),
+                    fontWeight: FontWeight.w900, letterSpacing: 1.1, fontSize: 14)),
+                ]),
+                const SizedBox(height: 17),
+                const Text('نجوم لافورا الأسبوعية', style: TextStyle(fontSize: 23,
+                  color: Colors.white, fontWeight: FontWeight.w900)),
+                const SizedBox(height: 7),
+                const Text('فعاليات وتحديات وغرف مميزة بانتظارك',
+                  style: TextStyle(color: Color(0xFFFFEBD0), height: 1.4)),
+                const SizedBox(height: 17),
+                FilledButton(
+                  style: FilledButton.styleFrom(backgroundColor: const Color(0xFFFFD987),
+                    foregroundColor: const Color(0xFF381923)),
+                  onPressed: () => message('سيتم عرض الفعاليات عند تفعيل نظامها.'),
+                  child: const Text('اكتشف الفعالية'),
+                ),
+              ]),
+            ),
+            const SizedBox(height: 16),
+            Row(children: const [
+              Expanded(child: _RoomShortcut(icon: Icons.auto_awesome, title: 'الكاريزما')),
+              SizedBox(width: 9),
+              Expanded(child: _RoomShortcut(icon: Icons.favorite, title: 'قائمة CP')),
+              SizedBox(width: 9),
+              Expanded(child: _RoomShortcut(icon: Icons.groups, title: 'عائلة')),
+            ]),
+            const SizedBox(height: 22),
+            const Text('الغرف المباشرة', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 10),
+            if (snapshot.hasError)
+              const Center(child: Padding(padding: EdgeInsets.all(24),
+                child: Text('تعذر تحميل الغرف. تحقق من اتصال Firebase وقواعد Firestore.')))
+            else if (snapshot.connectionState == ConnectionState.waiting)
+              const Padding(padding: EdgeInsets.all(30), child: Center(child: CircularProgressIndicator()))
+            else if (rooms.isEmpty)
+              const Card(child: Padding(padding: EdgeInsets.all(24), child: Column(children: [
+                Icon(Icons.headphones, size: 52, color: Color(0xFFE7BD62)),
+                SizedBox(height: 12),
+                Text('لا توجد غرف مباشرة الآن'),
+                SizedBox(height: 5),
+                Text('أنشئ أول غرفة صوتية وابدأ اللقاء.', textAlign: TextAlign.center),
+              ])))
+            else
+              ...rooms.map((doc) {
+                final data = doc.data();
+                final title = (data['title'] ?? 'غرفة LAVORA').toString();
+                final hostUid = (data['hostUid'] ?? '').toString();
+                final hostName = (data['hostName'] ?? 'مضيف LAVORA').toString();
+                final category = (data['category'] ?? 'عام').toString();
+                final count = data['memberCount'] ?? data['participantsCount'];
+                final imageUrl = (data['imageUrl'] ?? '').toString();
+                return Card(
+                  clipBehavior: Clip.antiAlias,
+                  margin: const EdgeInsets.only(bottom: 12),
+                  child: InkWell(
+                    onTap: () => joinRoom(doc.id, title, hostUid),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      SizedBox(height: 112, width: double.infinity,
+                        child: Stack(fit: StackFit.expand, children: [
+                          if (imageUrl.isNotEmpty)
+                            Image.network(imageUrl, fit: BoxFit.cover,
+                              errorBuilder: (_, __, ___) => const _RoomArtwork())
+                          else
+                            const _RoomArtwork(),
+                          Positioned(top: 10, right: 10,
+                            child: Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                              decoration: BoxDecoration(color: const Color(0xFFE7BD62),
+                                borderRadius: BorderRadius.circular(20)),
+                              child: Text(count is num ? '$count شخص' : 'مباشر',
+                                style: const TextStyle(color: Color(0xFF321720), fontWeight: FontWeight.bold))),
+                          ),
+                          Positioned(bottom: 10, right: 12,
+                            child: Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                              decoration: BoxDecoration(color: Colors.black.withOpacity(.55),
+                                borderRadius: BorderRadius.circular(16)),
+                              child: Text(category, style: const TextStyle(color: Colors.white))),
+                          ),
+                        ]),
+                      ),
+                      Padding(padding: const EdgeInsets.fromLTRB(14, 11, 14, 13),
+                        child: Row(children: [
+                          const CircleAvatar(radius: 17, backgroundColor: Color(0xFF5A2637),
+                            child: Icon(Icons.person, color: Color(0xFFE7BD62), size: 19)),
+                          const SizedBox(width: 9),
+                          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                            const SizedBox(height: 3),
+                            Text('المضيف: $hostName', style: const TextStyle(fontSize: 12, color: Color(0xFFD9C5A4))),
+                          ])),
+                          const Icon(Icons.arrow_forward_ios, size: 15, color: Color(0xFFE7BD62)),
+                        ]),
+                      ),
+                    ]),
+                  ),
+                );
+              }),
+          ],
+        );
+      },
+    ),
+  );
+}
+
+class _RoomShortcut extends StatelessWidget {
+  const _RoomShortcut({required this.icon, required this.title});
+  final IconData icon;
+  final String title;
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 5),
+    decoration: BoxDecoration(color: const Color(0xFFFFF1D9),
+      borderRadius: BorderRadius.circular(17)),
+    child: Column(children: [
+      Icon(icon, color: const Color(0xFF7A3B3B), size: 23),
+      const SizedBox(height: 6),
+      Text(title, style: const TextStyle(color: Color(0xFF45202A),
+        fontSize: 11, fontWeight: FontWeight.w800)),
+    ]),
+  );
+}
+
+class _RoomArtwork extends StatelessWidget {
+  const _RoomArtwork();
+  @override
+  Widget build(BuildContext context) => Container(
+    decoration: const BoxDecoration(gradient: LinearGradient(
+      begin: Alignment.topRight, end: Alignment.bottomLeft,
+      colors: [Color(0xFF75432D), Color(0xFF411B2A), Color(0xFF211018)],
+    )),
+    child: const Center(child: Icon(Icons.graphic_eq, size: 46, color: Color(0xFFE7BD62))),
   );
 }
 
