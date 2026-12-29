@@ -11,6 +11,7 @@ class _WalletPageState extends State<WalletPage> {
   bool loading = true;
   String? error;
   int coins = 0;
+  int diamonds = 0;
   int hostEarnings = 0;
   int agencyCommissions = 0;
   List<Map<String, dynamic>> transactions = [];
@@ -29,6 +30,7 @@ class _WalletPageState extends State<WalletPage> {
       if (!mounted) return;
       setState(() {
         coins = (data['coins'] as num? ?? 0).toInt();
+        diamonds = (data['diamonds'] as num? ?? 0).toInt();
         hostEarnings = (data['hostEarningsCoins'] as num? ?? 0).toInt();
         agencyCommissions = (data['agencyCommissions'] as num? ?? 0).toInt();
         transactions = (data['transactions'] as List? ?? [])
@@ -75,11 +77,26 @@ class _WalletPageState extends State<WalletPage> {
             child: ListView(padding: const EdgeInsets.all(16), children: [
               Card(child: Padding(padding: const EdgeInsets.all(18),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Text('رصيد الكوينز', style: TextStyle(fontSize: 16)),
-                  const SizedBox(height: 6),
-                  Text(coins.toString(), style: const TextStyle(fontSize: 34, fontWeight: FontWeight.bold)),
-                  const Text('الكوينز المتاحة لإرسال الهدايا'),
+                  const Text('محفظة LAVORA', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 14),
+                  Row(children: [
+                    Expanded(child: _WalletBalance(label: 'رصيد العملات', value: coins, icon: Icons.monetization_on)),
+                    const SizedBox(width: 10),
+                    Expanded(child: _WalletBalance(label: 'رصيد الألماس', value: diamonds, icon: Icons.diamond_outlined)),
+                  ]),
+                  const SizedBox(height: 12),
+                  const Text('الحد الأدنى للسحب: 5,000 ألماسة',
+                    style: TextStyle(color: Color(0xFFE7BD62), fontWeight: FontWeight.w700)),
                 ]))),
+              const SizedBox(height: 12),
+              Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const Text('باقات شحن العملات', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 8),
+                  const Text('ستظهر باقات الشحن عند ربط مزود دفع آمن يدعم بلدك. لا توجد عملية شراء مفعّلة حالياً.',
+                    style: TextStyle(fontSize: 12, height: 1.5)),
+                ],
+              ))),
               const SizedBox(height: 10),
               Row(children: [
                 Expanded(child: _BalanceTile(title: 'أرباح هدايا المضيف', value: hostEarnings)),
@@ -127,4 +144,23 @@ class _BalanceTile extends StatelessWidget {
       Text(value.toString(), style: const TextStyle(fontSize: 21, fontWeight: FontWeight.bold)),
     ]),
   ));
+}
+class _WalletBalance extends StatelessWidget {
+  const _WalletBalance({required this.label, required this.value, required this.icon});
+  final String label;
+  final int value;
+  final IconData icon;
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(13),
+    decoration: BoxDecoration(color: const Color(0xFF3A2028),
+      borderRadius: BorderRadius.circular(16)),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Icon(icon, color: const Color(0xFFE7BD62), size: 21),
+      const SizedBox(height: 7),
+      Text(label, style: const TextStyle(fontSize: 12)),
+      const SizedBox(height: 4),
+      Text(value.toString(), style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900)),
+    ]),
+  );
 }
