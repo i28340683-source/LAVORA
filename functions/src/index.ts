@@ -326,6 +326,53 @@ export const createRoom = onCall(async (request) => {
   return { roomId: roomRef.id };
 });
 
+export const updateRoomSettings = onCall(async (request) => {
+  const actorUid = requireUid(request);
+  const actor = await requireActiveUser(actorUid);
+  const roomId = String(request.data?.roomId ?? "").trim();
+  const title = String(request.data?.title ?? "").trim();
+  const level = Number(request.data?.roomLevel ?? 1);
+  const moderatorUid = String(request.data?.moderatorUid ?? "").trim();
+  if (!roomId || roomId.length > 128 || title.length < 2 || title.length > 60 ||
+      !Number.isInteger(level) || level < 1 || level > 100 ||
+      moderatorUid.length > 128) {
+    throw new HttpsError("invalid-argument", "بيانات إعدادات الغرفة غير صالحة.");
+  }
+  const roomRef = db.collection("rooms").doc(roomId);
+  await db.runTransaction(async (transaction) => {
+    const roomSnap = await transaction.get(roomRef);
+    if (!roomSnap.exists || roomSnap.data()?.status !== "open") {
+      throw new HttpsError("not-found", "الغرفة غير موجودة أو مغلقة.");
+    }
+    const room = roomSnap.data()!;
+    const isHost = String(room.hostUid ?? "") === actorUid;
+    const isGlobalAdmin = ["owner", "superAdmin"].includes(String(actor.role));
+    if (!isHost && !isGlobalAdmin) {
+      throw new HttpsError("permission-denied", "إعدادات الغرفة متاحة لمالكها والإدارة العليا فقط.");
+    }
+    if (moderatorUid) {
+      const moderatorRef = db.collection("users").doc(moderatorUid);
+      const moderatorSnap = await transaction.get(moderatorRef);
+      if (!moderatorSnap.exists || moderatorSnap.data()?.accountStatus !== "active") {
+        throw new HttpsError("not-found", "حساب مشرف الغرفة غير موجود أو غير نشط.");
+      }
+    }
+    transaction.update(roomRef, {
+      title,
+      roomLevel: level,
+      moderatorUid: moderatorUid || FieldValue.delete(),
+      updatedAt: FieldValue.serverTimestamp()
+    });
+    const auditRef = db.collection("adminAuditLogs").doc();
+    transaction.create(auditRef, {
+      action: "room_settings_updated", actorUid, roomId, title,
+      roomLevel: level, moderatorUid: moderatorUid || null,
+      createdAt: FieldValue.serverTimestamp()
+    });
+  });
+  return { success: true, title, roomLevel: level, moderatorUid };
+});
+
 export const toggleFollowUser = onCall(async (request) => {
   const actorUid = requireUid(request);
   await requireActiveUser(actorUid);
