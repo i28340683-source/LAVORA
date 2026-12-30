@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -447,8 +446,8 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
       final fileName = '${widget.roomId}_${DateTime.now().millisecondsSinceEpoch}.jpg';
       final storageRef = FirebaseStorage.instance
           .ref('room-backgrounds/$uid/$fileName');
-      await storageRef.putFile(
-        File(image.path),
+      await storageRef.putData(
+        await image.readAsBytes(),
         SettableMetadata(contentType: 'image/jpeg'),
       );
       final imageUrl = await storageRef.getDownloadURL();
