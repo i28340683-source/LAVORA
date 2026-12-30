@@ -315,6 +315,34 @@ export const claimDailyReward = onCall(async (request) => {
   return result;
 });
 
+const roomCountryNames: Record<string, string> = {
+  LB: "لبنان",
+  SY: "سوريا",
+  EG: "مصر",
+  IQ: "العراق",
+  PS: "فلسطين",
+  JO: "الأردن",
+  SA: "السعودية",
+  AE: "الإمارات",
+  KW: "الكويت",
+  QA: "قطر",
+  BH: "البحرين",
+  OM: "عُمان",
+  YE: "اليمن",
+  SD: "السودان",
+  LY: "ليبيا",
+  TN: "تونس",
+  DZ: "الجزائر",
+  MA: "المغرب",
+  MR: "موريتانيا",
+  SO: "الصومال",
+  DJ: "جيبوتي",
+  KM: "جزر القمر",
+  IN: "الهند",
+  PK: "باكستان",
+  BD: "بنغلاديش",
+};
+
 export const createRoom = onCall(async (request) => {
   const uid = requireUid(request);
   const user = await requireActiveUser(uid);
@@ -337,6 +365,8 @@ export const createRoom = onCall(async (request) => {
     roomId: roomRef.id,
     title,
     micCapacity,
+    countryCode,
+    countryName: roomCountryNames[countryCode],
     ...(imageUrl ? { imageUrl } : {}),
     hostUid: uid,
     hostName: String(user.displayName ?? "مضيف LAVORA").slice(0, 40),
@@ -362,6 +392,8 @@ export const updateRoomSettings = onCall(async (request) => {
   const popularImageUrl = String(request.data?.popularImageUrl ?? "").trim();
   const allowEntranceEffects = request.data?.allowEntranceEffects !== false;
   const allowGiftEffects = request.data?.allowGiftEffects !== false;
+  const countryCode = String(request.data?.countryCode ?? 'LB').trim().toUpperCase();
+  if (!roomCountryNames[countryCode]) throw new HttpsError('invalid-argument', 'بلد الغرفة غير مدعوم.');
   if (!roomId || roomId.length > 128 || title.length < 2 || title.length > 60 ||
       !Number.isInteger(level) || level < 1 || level > 100 ||
       moderatorUid.length > 128 ||
@@ -394,6 +426,8 @@ export const updateRoomSettings = onCall(async (request) => {
       roomLevel: level,
       allowEntranceEffects,
       allowGiftEffects,
+      countryCode,
+      countryName: roomCountryNames[countryCode],
       updatedAt: FieldValue.serverTimestamp()
     };
     if (moderatorUid) updates.moderatorUid = moderatorUid;
@@ -409,11 +443,11 @@ export const updateRoomSettings = onCall(async (request) => {
       action: "room_settings_updated", actorUid, roomId, title,
       roomLevel: level, moderatorUid: moderatorUid || null,
       backgroundChanged: !!imageUrl, popularImageChanged: !!popularImageUrl,
-      allowEntranceEffects, allowGiftEffects,
+      allowEntranceEffects, allowGiftEffects, countryCode,
       createdAt: FieldValue.serverTimestamp()
     });
   });
-  return { success: true, title, roomLevel: level, moderatorUid, imageUrl, popularImageUrl };
+  return { success: true, title, roomLevel: level, moderatorUid, countryCode, countryName: roomCountryNames[countryCode], imageUrl, popularImageUrl };
 });
 
 export const toggleFollowUser = onCall(async (request) => {

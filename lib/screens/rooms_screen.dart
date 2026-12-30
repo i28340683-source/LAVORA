@@ -13,6 +13,36 @@ import 'package:livekit_client/livekit_client.dart' hide ConnectionState;
 import 'package:uuid/uuid.dart';
 import 'package:permission_handler/permission_handler.dart';
 
+
+const List<Map<String, String>> _roomCountries = [
+  {'code':'LB','name':'لبنان','flag':'🇱🇧'},
+  {'code':'SY','name':'سوريا','flag':'🇸🇾'},
+  {'code':'EG','name':'مصر','flag':'🇪🇬'},
+  {'code':'IQ','name':'العراق','flag':'🇮🇶'},
+  {'code':'PS','name':'فلسطين','flag':'🇵🇸'},
+  {'code':'JO','name':'الأردن','flag':'🇯🇴'},
+  {'code':'SA','name':'السعودية','flag':'🇸🇦'},
+  {'code':'AE','name':'الإمارات','flag':'🇦🇪'},
+  {'code':'KW','name':'الكويت','flag':'🇰🇼'},
+  {'code':'QA','name':'قطر','flag':'🇶🇦'},
+  {'code':'BH','name':'البحرين','flag':'🇧🇭'},
+  {'code':'OM','name':'عُمان','flag':'🇴🇲'},
+  {'code':'YE','name':'اليمن','flag':'🇾🇪'},
+  {'code':'SD','name':'السودان','flag':'🇸🇩'},
+  {'code':'LY','name':'ليبيا','flag':'🇱🇾'},
+  {'code':'TN','name':'تونس','flag':'🇹🇳'},
+  {'code':'DZ','name':'الجزائر','flag':'🇩🇿'},
+  {'code':'MA','name':'المغرب','flag':'🇲🇦'},
+  {'code':'MR','name':'موريتانيا','flag':'🇲🇷'},
+  {'code':'SO','name':'الصومال','flag':'🇸🇴'},
+  {'code':'DJ','name':'جيبوتي','flag':'🇩🇯'},
+  {'code':'KM','name':'جزر القمر','flag':'🇰🇲'},
+  {'code':'IN','name':'الهند','flag':'🇮🇳'},
+  {'code':'PK','name':'باكستان','flag':'🇵🇰'},
+  {'code':'BD','name':'بنغلاديش','flag':'🇧🇩'},
+];
+Map<String, String> _roomCountry(String code) => _roomCountries.firstWhere((c) => c['code'] == code, orElse: () => _roomCountries.first);
+
 class RoomsPage extends StatefulWidget {
   const RoomsPage({super.key});
   @override
@@ -74,6 +104,7 @@ class _RoomsPageState extends State<RoomsPage> {
   Future<void> createRoom() async {
     final controller = TextEditingController();
     var micCapacity = 20;
+    var countryCode = 'LB';
     XFile? backgroundImage;
     XFile? popularImage;
     final settings = await showDialog<Map<String, dynamic>>(
@@ -84,6 +115,13 @@ class _RoomsPageState extends State<RoomsPage> {
           content: Column(mainAxisSize: MainAxisSize.min, children: [
             TextField(controller: controller, autofocus: true, maxLength: 60,
               decoration: const InputDecoration(labelText: 'اسم الغرفة')),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<String>(
+              value: countryCode,
+              decoration: const InputDecoration(labelText: 'بلد الغرفة / علم الدولة'),
+              items: _roomCountries.map((c) => DropdownMenuItem(value: c['code'], child: Text('${c['flag']}  #${c['name']}'))).toList(),
+              onChanged: (value) { if (value != null) setDialogState(() => countryCode = value); },
+            ),
             const SizedBox(height: 12),
             DropdownButtonFormField<int>(
               value: micCapacity,
@@ -125,6 +163,7 @@ class _RoomsPageState extends State<RoomsPage> {
             FilledButton(onPressed: () => Navigator.pop(dialogContext, {
               'title': controller.text.trim(),
               'micCapacity': micCapacity,
+              'countryCode': countryCode,
               'backgroundImage': backgroundImage,
               'popularImage': popularImage,
             }), child: const Text('إنشاء')),
@@ -160,6 +199,7 @@ class _RoomsPageState extends State<RoomsPage> {
           .call(<String, dynamic>{
             'title': title.trim(),
             'micCapacity': settings['micCapacity'],
+            'countryCode': settings['countryCode'],
             if (backgroundUrl != null) 'imageUrl': backgroundUrl,
             if (popularImageUrl != null) 'popularImageUrl': popularImageUrl,
           });
@@ -359,6 +399,7 @@ class _RoomsPageState extends State<RoomsPage> {
                 final imageUrl = (data['imageUrl'] ?? '').toString();
                 final hostPhotoUrl = (data['hostPhotoUrl'] ?? '').toString();
                 final isPopular = data['isPopular'] == true || data['popular'] == true;
+                final roomCountry = _roomCountry((data['countryCode'] ?? 'LB').toString());
                 return Card(
                   clipBehavior: Clip.antiAlias,
                   margin: const EdgeInsets.only(bottom: 12),
@@ -409,7 +450,16 @@ class _RoomsPageState extends State<RoomsPage> {
                           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                             Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
                             const SizedBox(height: 3),
-                            Text('المضيف: $hostName', style: const TextStyle(fontSize: 12, color: Color(0xFFF1D58A))),
+                            Row(mainAxisSize: MainAxisSize.min, children: [
+                              Flexible(child: Text('المضيف: $hostName', maxLines: 1, overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontSize: 12, color: Color(0xFFF1D58A)))),
+                              const SizedBox(width: 7),
+                              Container(padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                decoration: BoxDecoration(color: const Color(0x2228A89A), borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(color: const Color(0x8874C9B6))),
+                                child: Text('${roomCountry['flag']}  #${roomCountry['name']}',
+                                  style: const TextStyle(fontSize: 10, color: Color(0xFFFFE7A8), fontWeight: FontWeight.w700))),
+                            ]),
                           ])),
                           if (hostUid != FirebaseAuth.instance.currentUser?.uid)
                             IconButton(
@@ -555,11 +605,13 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
     XFile? selectedBackground;
     XFile? selectedPopularImage;
     var roomLevel = 1;
+    var countryCode = 'LB';
     try {
       final current = await FirebaseFirestore.instance.collection('rooms').doc(widget.roomId).get();
       final data = current.data() ?? {};
       moderatorController.text = (data['moderatorUid'] ?? '').toString();
       roomLevel = ((data['roomLevel'] as num?) ?? 1).toInt().clamp(1, 100);
+      countryCode = _roomCountry((data['countryCode'] ?? 'LB').toString())['code']!;
       allowEntranceEffects = data['allowEntranceEffects'] != false;
       allowGiftEffects = data['allowGiftEffects'] != false;
     } catch (_) {}
@@ -601,6 +653,16 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
                     enabledBorder: OutlineInputBorder(borderSide: BorderSide(color: Color(0x66FFD987))),
                     focusedBorder: OutlineInputBorder(borderSide: BorderSide(color: Color(0xFFFFD987))),
                   )),
+                const SizedBox(height: 10),
+                DropdownButtonFormField<String>(
+                  value: countryCode, dropdownColor: const Color(0xFF18322F),
+                  style: const TextStyle(color: Colors.white),
+                  decoration: const InputDecoration(labelText: 'بلد الغرفة / علم الدولة',
+                    labelStyle: TextStyle(color: Color(0xFFFFD987)),
+                    prefixIcon: Icon(Icons.flag_rounded, color: Color(0xFFFFD987))),
+                  items: _roomCountries.map((c) => DropdownMenuItem(value: c['code'], child: Text('${c['flag']}  #${c['name']}'))).toList(),
+                  onChanged: (value) { if (value != null) setDialogState(() => countryCode = value); },
+                ),
                 const SizedBox(height: 10),
                 Container(
                   padding: const EdgeInsets.all(11),
@@ -787,6 +849,7 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
             'roomId': widget.roomId,
             'title': name,
             'roomLevel': roomLevel,
+            'countryCode': countryCode,
             'moderatorUid': moderatorController.text.trim(),
             'allowEntranceEffects': allowEntranceEffects,
             'allowGiftEffects': allowGiftEffects,
@@ -798,7 +861,7 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
             if (newBackgroundUrl != null) roomBackgroundUrl = newBackgroundUrl;
             if (newPopularUrl != null) popularImageUrl = newPopularUrl;
           });
-          if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم حفظ الاسم والخلفيات وإعدادات الغرفة.')));
+          if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم حفظ الاسم والبلد والعلم والخلفيات وإعدادات الغرفة.')));
         } on FirebaseFunctionsException catch (e) {
           if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message ?? 'تعذر حفظ الإعدادات.')));
         } catch (e) {
