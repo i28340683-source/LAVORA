@@ -324,6 +324,41 @@ export const createRoom = onCall(async (request) => {
   return { roomId: roomRef.id };
 });
 
+export const toggleFollowUser = onCall(async (request) => {
+  const actorUid = requireUid(request);
+  await requireActiveUser(actorUid);
+  const targetUid = String(request.data?.targetUid ?? "").trim();
+  if (!targetUid || targetUid.length > 128 || targetUid === actorUid) {
+    throw new HttpsError("invalid-argument", "حساب المتابعة غير صالح.");
+  }
+  const actorRef = db.collection("users").doc(actorUid);
+  const targetRef = db.collection("users").doc(targetUid);
+  const following = await db.runTransaction(async (transaction) => {
+    const actorSnap = await transaction.get(actorRef);
+    const targetSnap = await transaction.get(targetRef);
+    if (!actorSnap.exists || !targetSnap.exists ||
+        targetSnap.data()?.accountStatus !== "active") {
+      throw new HttpsError("not-found", "الحساب المطلوب غير موجود أو غير نشط.");
+    }
+    const current = Array.isArray(actorSnap.data()?.followingUids)
+      ? actorSnap.data()!.followingUids.map((value: unknown) => String(value))
+      : [];
+    const alreadyFollowing = current.includes(targetUid);
+    transaction.update(actorRef, {
+      followingUids: alreadyFollowing
+        ? FieldValue.arrayRemove(targetUid)
+        : FieldValue.arrayUnion(targetUid),
+      updatedAt: FieldValue.serverTimestamp()
+    });
+    transaction.update(targetRef, {
+      followersCount: FieldValue.increment(alreadyFollowing ? -1 : 1),
+      updatedAt: FieldValue.serverTimestamp()
+    });
+    return !alreadyFollowing;
+  });
+  return { success: true, following };
+});
+
 export const createRoomToken = onCall(
   { secrets: [livekitApiKey, livekitApiSecret, livekitUrl] },
   async (request) => {
