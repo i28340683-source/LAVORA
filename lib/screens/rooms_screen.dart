@@ -18,10 +18,14 @@ class _RoomsPageState extends State<RoomsPage> {
   bool creating = false;
   String selectedTab = 'rooms';
   String searchText = '';
+  final FocusNode searchFocus = FocusNode();
   Set<String> followingHostUids = {};
 
   @override
   void initState() { super.initState(); _loadFollowing(); }
+
+  @override
+  void dispose() { searchFocus.dispose(); super.dispose(); }
 
   Future<void> _loadFollowing() async {
     final uid = FirebaseAuth.instance.currentUser?.uid;
@@ -159,11 +163,8 @@ class _RoomsPageState extends State<RoomsPage> {
       title: const Text('LAVORA • لافورا', style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: 1)),
       centerTitle: true,
       actions: [
-        IconButton(tooltip: 'بحث', onPressed: () {
-          showSearch(context: context, delegate: _RoomSearchDelegate(
-            onSearch: (value) => setState(() => searchText = value),
-          ));
-        }, icon: const Icon(Icons.search)),
+        IconButton(tooltip: 'بحث', onPressed: () => searchFocus.requestFocus(),
+          icon: const Icon(Icons.search)),
       ],
     ),
     floatingActionButton: FloatingActionButton.extended(
@@ -193,6 +194,7 @@ class _RoomsPageState extends State<RoomsPage> {
             ]),
             const SizedBox(height: 8),
             TextField(
+              focusNode: searchFocus,
               onChanged: (value) => setState(() => searchText = value.trim().toLowerCase()),
               decoration: InputDecoration(
                 hintText: 'ابحث عن غرفة أو مضيف', prefixIcon: const Icon(Icons.search),
@@ -352,22 +354,6 @@ class _RoomTab extends StatelessWidget {
         fontWeight: FontWeight.w900)),
     ),
   ));
-}
-
-class _RoomSearchDelegate extends SearchDelegate<String> {
-  _RoomSearchDelegate({required this.onSearch});
-  final ValueChanged<String> onSearch;
-  @override
-  List<Widget>? buildActions(BuildContext context) => [
-    IconButton(onPressed: () { query = ''; onSearch(''); }, icon: const Icon(Icons.clear)),
-  ];
-  @override
-  Widget? buildLeading(BuildContext context) =>
-      IconButton(onPressed: () => close(context, ''), icon: const Icon(Icons.arrow_back));
-  @override
-  Widget buildResults(BuildContext context) { onSearch(query); return const SizedBox.shrink(); }
-  @override
-  Widget buildSuggestions(BuildContext context) { onSearch(query); return const SizedBox.shrink(); }
 }
 
 class _RoomShortcut extends StatelessWidget {
