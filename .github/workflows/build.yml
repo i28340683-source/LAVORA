@@ -185,6 +185,18 @@ jobs:
       - name: تثبيت مكتبات Flutter
         run: flutter pub get
 
+      - name: إنشاء أيقونة LAVORA الأصلية لأجهزة Android
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y librsvg2-bin
+          set -euo pipefail
+          declare -A sizes=( [mdpi]=48 [hdpi]=72 [xhdpi]=96 [xxhdpi]=144 [xxxhdpi]=192 )
+          for density in "${!sizes[@]}"; do
+            mkdir -p "android/app/src/main/res/mipmap-${density}"
+            rsvg-convert -w "${sizes[$density]}" -h "${sizes[$density]}" web/icons/lavora.svg > "android/app/src/main/res/mipmap-${density}/ic_launcher.png"
+          done
+          test -s android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+
       - name: تجهيز Node.js لخدمات Firebase
         uses: actions/setup-node@v4
         with:
