@@ -12,12 +12,16 @@ class AdminPage extends StatefulWidget {
 
 class _AdminPageState extends State<AdminPage> {
   final targetUid = TextEditingController();
+  final announcementTitle = TextEditingController();
+  final announcementMessage = TextEditingController();
+  final announcementImageUrl = TextEditingController();
   String actorRole = 'user';
   String selectedRole = 'user';
   bool loading = true;
   bool savingRole = false;
   bool savingBadge = false;
   bool badgeEnabled = true;
+  bool publishingAnnouncement = false;
 
   static const Map<String, String> roleLabels = {
     'superAdmin': 'Super Admin',
@@ -78,6 +82,37 @@ class _AdminPageState extends State<AdminPage> {
 
   bool get canManage => availableRoles(actorRole).isNotEmpty;
   bool get canManageBadge => actorRole == 'owner' || actorRole == 'superAdmin';
+  bool get canPublishAnnouncement => actorRole == 'owner' || actorRole == 'superAdmin';
+
+  Future<void> publishAnnouncement() async {
+    final title = announcementTitle.text.trim();
+    final message = announcementMessage.text.trim();
+    final imageUrl = announcementImageUrl.text.trim();
+    if (title.length < 3 || message.length < 5) {
+      showMessage('اكتب عنواناً من 3 أحرف ونصاً من 5 أحرف على الأقل.');
+      return;
+    }
+    setState(() => publishingAnnouncement = true);
+    try {
+      await FirebaseFunctions.instance.httpsCallable('publishAppAnnouncement').call(
+        <String, dynamic>{
+          'title': title,
+          'message': message,
+          'imageUrl': imageUrl,
+        },
+      );
+      announcementTitle.clear();
+      announcementMessage.clear();
+      announcementImageUrl.clear();
+      showMessage('تم نشر إعلان التحديث وسيظهر للمستخدمين داخل التطبيق.');
+    } on FirebaseFunctionsException catch (error) {
+      showMessage(error.message ?? 'تعذر نشر الإعلان.');
+    } catch (_) {
+      showMessage('تعذر نشر الإعلان. تحقق من الاتصال وحاول مجدداً.');
+    } finally {
+      if (mounted) setState(() => publishingAnnouncement = false);
+    }
+  }
 
   void showMessage(String message) {
     if (!mounted) return;
@@ -133,6 +168,9 @@ class _AdminPageState extends State<AdminPage> {
   @override
   void dispose() {
     targetUid.dispose();
+    announcementTitle.dispose();
+    announcementMessage.dispose();
+    announcementImageUrl.dispose();
     super.dispose();
   }
 
@@ -225,6 +263,51 @@ class _AdminPageState extends State<AdminPage> {
               onPressed: savingBadge ? null : changeBadge,
               icon: const Icon(Icons.verified_user_outlined),
               label: Text(savingBadge ? 'جارٍ التنفيذ...' : 'حفظ حالة الشارة'),
+            ),
+          ],
+          if (canPublishAnnouncement) ...[
+            const Divider(height: 32),
+            const Text('إعلان تحديث جديد للمستخدمين',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 8),
+            const Text(
+              'ينشر إعلاناً مباشراً داخل التطبيق ليظهر للمستخدمين عند فتح LAVORA. رابط الصورة اختياري.',
+              textDirection: TextDirection.rtl,
+              style: TextStyle(color: Colors.white70, fontSize: 12),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: announcementTitle,
+              maxLength: 100,
+              decoration: const InputDecoration(
+                labelText: 'عنوان الإعلان',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            TextField(
+              controller: announcementMessage,
+              maxLength: 2000,
+              minLines: 3,
+              maxLines: 5,
+              decoration: const InputDecoration(
+                labelText: 'تفاصيل التحديث',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            TextField(
+              controller: announcementImageUrl,
+              keyboardType: TextInputType.url,
+              decoration: const InputDecoration(
+                labelText: 'رابط صورة الإعلان (اختياري)',
+                hintText: 'https://...',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 10),
+            FilledButton.icon(
+              onPressed: publishingAnnouncement ? null : publishAnnouncement,
+              icon: const Icon(Icons.campaign_outlined),
+              label: Text(publishingAnnouncement ? 'جارٍ النشر...' : 'نشر الإعلان لكل المستخدمين'),
             ),
           ],
           const SizedBox(height: 16),
