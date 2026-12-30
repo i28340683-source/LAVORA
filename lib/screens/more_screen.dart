@@ -43,14 +43,15 @@ class MorePage extends StatelessWidget {
           ...items.map((item) => Card(
             color: const Color(0xFF2B151B),
             child: ListTile(
-              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
               leading: CircleAvatar(
+                radius: 19,
                 backgroundColor: gold.withOpacity(.16),
-                child: Icon(item.icon, color: gold),
+                child: Icon(item.icon, color: gold, size: 21),
               ),
               title: Text(item.title, style: const TextStyle(fontWeight: FontWeight.bold)),
               subtitle: Text(item.description),
-              trailing: const Icon(Icons.chevron_left, color: gold),
+              trailing: const Icon(Icons.chevron_left, color: gold, size: 20),
               onTap: () => _open(context, item.page),
             ),
           )),
