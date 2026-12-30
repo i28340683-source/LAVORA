@@ -314,6 +314,8 @@ export const createRoom = onCall(async (request) => {
     ...(imageUrl ? { imageUrl } : {}),
     hostUid: uid,
     hostName: String(user.displayName ?? "مضيف LAVORA").slice(0, 40),
+    hostPhotoUrl: String(user.popularImageUrl ?? user.photoUrl ?? ""),
+    isPopular: user.isPopular === true || user.popular === true,
     status: "open",
     speakers: [uid],
     createdAt: FieldValue.serverTimestamp(),
