@@ -201,7 +201,7 @@ class _ProfilePageState extends State<ProfilePage> {
           if (data == null) {
             return const Center(child: Text('لم يتم إنشاء ملف لهذا الحساب بعد.'));
           }
-          final displayName = (data['displayName'] ?? user.displayName ?? user.email?.split('@').first ?? 'عضو لافورا').toString();
+          final displayName = (data['displayName'] ?? user.displayName ?? 'عضو لافورا').toString();
           final username = (data['username'] ?? '@${user.uid.substring(0, user.uid.length > 8 ? 8 : user.uid.length)}').toString();
           final publicUid = (data['publicId'] ?? data['lavoraId'] ?? 'LAVORA-10000').toString();
           final followers = (data['followersCount'] ?? 0).toString();
