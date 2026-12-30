@@ -60,6 +60,10 @@ service cloud.firestore {
       }
     }
 
+    match /appAnnouncements/{announcementId} {
+      allow read: if activeUser() && resource.data.published == true;
+      allow create, update, delete: if false;
+    }
     match /agencies/{agencyId} {
       allow read: if activeUser();
       allow write: if false;
