@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:flutter/material.dart';
+import 'admin_screen.dart';
 import 'login_screen.dart';
 import 'wallet_screen.dart';
 
@@ -301,6 +302,24 @@ class _ProfilePageState extends State<ProfilePage> {
               FilledButton.icon(onPressed: () => Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => const WalletPage())),
                 icon: const Icon(Icons.account_balance_wallet_outlined), label: const Text('المحفظة')),
+              if (role == 'owner' || role == 'superAdmin' || role == 'admin') ...[
+                const SizedBox(height: 10),
+                Card(
+                  child: ListTile(
+                    leading: const CircleAvatar(
+                      backgroundColor: Color(0xFF3B2B12),
+                      child: Icon(Icons.admin_panel_settings, color: Color(0xFFE7BD62)),
+                    ),
+                    title: const Text('لوحة الإدارة والصلاحيات',
+                        style: TextStyle(fontWeight: FontWeight.bold)),
+                    subtitle: const Text('إدارة الرتب وشارات فريق العمل'),
+                    trailing: const Icon(Icons.chevron_left, color: Color(0xFFE7BD62)),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const AdminPage()),
+                    ),
+                  ),
+                ),
+              ],
               if (role == 'customerService' || badges['customerService'] == true)
                 const Center(child: Chip(label: Text('خدمة العملاء'))),
               const SizedBox(height: 18),
@@ -331,11 +350,13 @@ class _ProfilePageState extends State<ProfilePage> {
                 label: Text(saving ? 'جارٍ الحفظ...' : 'تعديل الملف الشخصي'),
               ),
               const SizedBox(height: 8),
+              const SizedBox(height: 24),
               OutlinedButton.icon(
                 onPressed: signOut,
                 icon: const Icon(Icons.logout),
                 label: const Text('تسجيل الخروج'),
               ),
+              const SizedBox(height: 36),
             ],
           );
         },
