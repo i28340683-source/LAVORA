@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:just_audio/just_audio.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_storage/firebase_storage.dart';
@@ -506,6 +508,10 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
   late String displayTitle;
   late String roomBackgroundUrl;
   String popularImageUrl = '';
+  AudioPlayer? roomMusicPlayer;
+  String selectedSongName = '';
+  bool allowEntranceEffects = true;
+  bool allowGiftEffects = true;
   @override
   void initState() {
     super.initState();
@@ -554,6 +560,8 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
       final data = current.data() ?? {};
       moderatorController.text = (data['moderatorUid'] ?? '').toString();
       roomLevel = ((data['roomLevel'] as num?) ?? 1).toInt().clamp(1, 100);
+      allowEntranceEffects = data['allowEntranceEffects'] != false;
+      allowGiftEffects = data['allowGiftEffects'] != false;
     } catch (_) {}
     if (!mounted) { nameController.dispose(); moderatorController.dispose(); return; }
     final saved = await showDialog<bool>(
@@ -594,24 +602,139 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
                     focusedBorder: OutlineInputBorder(borderSide: BorderSide(color: Color(0xFFFFD987))),
                   )),
                 const SizedBox(height: 10),
-                _roomImagePickerTile(
-                  icon: Icons.wallpaper_rounded,
-                  title: 'خلفية الغرفة',
-                  subtitle: selectedBackground == null ? 'اختيار أو تغيير صورة خلفية الروم' : 'تم اختيار خلفية جديدة',
-                  onTap: () async {
-                    final image = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 82, maxWidth: 1400);
-                    if (image != null) setDialogState(() => selectedBackground = image);
-                  },
-                ),
-                const SizedBox(height: 9),
-                _roomImagePickerTile(
-                  icon: Icons.stars_rounded,
-                  title: 'صورة الشائعة',
-                  subtitle: selectedPopularImage == null ? 'إضافة أو تغيير صورة الشائعة بجانب اسمك' : 'تم اختيار صورة الشائعة',
-                  onTap: () async {
-                    final image = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 82, maxWidth: 900);
-                    if (image != null) setDialogState(() => selectedPopularImage = image);
-                  },
+                Container(
+                  padding: const EdgeInsets.all(11),
+                  decoration: BoxDecoration(
+                    color: const Color(0x33202020),
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: const Color(0x99FFD987)),
+                  ),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    const Row(children: [
+                      Icon(Icons.dashboard_customize, color: Color(0xFFFFD987), size: 19),
+                      SizedBox(width: 7),
+                      Text('صندوق أدوات الغرفة', style: TextStyle(
+                        color: Color(0xFFFFE7A8), fontWeight: FontWeight.w900)),
+                    ]),
+                    const SizedBox(height: 9),
+                    _roomImagePickerTile(
+                      icon: Icons.wallpaper_rounded,
+                      title: 'إضافة خلفية الغرفة',
+                      subtitle: selectedBackground == null ? 'اختيار صورة من الهاتف' : 'تم اختيار خلفية جديدة',
+                      onTap: () async {
+                        final image = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 82, maxWidth: 1400);
+                        if (image != null) setDialogState(() => selectedBackground = image);
+                      },
+                    ),
+                    const SizedBox(height: 8),
+                    _roomImagePickerTile(
+                      icon: Icons.stars_rounded,
+                      title: 'إضافة صورة الشائعة',
+                      subtitle: selectedPopularImage == null ? 'اختيار صورة الشائعة من الهاتف' : 'تم اختيار صورة الشائعة',
+                      onTap: () async {
+                        final image = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 82, maxWidth: 900);
+                        if (image != null) setDialogState(() => selectedPopularImage = image);
+                      },
+                    ),
+                    const SizedBox(height: 8),
+                    InkWell(
+                      borderRadius: BorderRadius.circular(15),
+                      onTap: () async {
+                        try {
+                          final picked = await FilePicker.platform.pickFiles(
+                            type: FileType.custom,
+                            allowedExtensions: ['mp3', 'm4a', 'aac', 'wav', 'ogg'],
+                            withData: true,
+                          );
+                          if (picked == null || picked.files.isEmpty) return;
+                          final file = picked.files.single;
+                          final player = roomMusicPlayer ??= AudioPlayer();
+                          if (file.path != null) {
+                            await player.setAudioSource(AudioSource.uri(Uri.file(file.path!)));
+                          } else if (file.bytes != null) {
+                            final ext = (file.extension ?? 'mp3').toLowerCase();
+                            final mime = ext == 'wav' ? 'audio/wav' : ext == 'ogg' ? 'audio/ogg' : ext == 'm4a' ? 'audio/mp4' : 'audio/mpeg';
+                            await player.setAudioSource(AudioSource.uri(Uri.dataFromBytes(file.bytes!, mimeType: mime)));
+                          } else {
+                            throw StateError('تعذر قراءة ملف الأغنية من الهاتف.');
+                          }
+                          selectedSongName = file.name;
+                          await player.play();
+                          setDialogState(() {});
+                        } catch (e) {
+                          if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text('تعذر تشغيل الأغنية: $e')));
+                        }
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(15),
+                          color: Colors.white.withOpacity(.06),
+                          border: Border.all(color: const Color(0x88FFD987)),
+                        ),
+                        child: Row(children: [
+                          const Icon(Icons.library_music, color: Color(0xFFFFD987), size: 25),
+                          const SizedBox(width: 10),
+                          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            const Text('إضافة أغاني من الهاتف', style: TextStyle(
+                              color: Color(0xFFFFE7A8), fontWeight: FontWeight.bold)),
+                            Text(selectedSongName.isEmpty ? 'اختيار ملف صوتي وتشغيله على جهازك' : selectedSongName,
+                              maxLines: 1, overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(color: Colors.white70, fontSize: 11)),
+                          ])),
+                          const Icon(Icons.add_circle_outline, color: Color(0xFFFFD987)),
+                        ]),
+                      ),
+                    ),
+                    if (roomMusicPlayer != null) StreamBuilder<PlayerState>(
+                      stream: roomMusicPlayer!.playerStateStream,
+                      builder: (context, snap) {
+                        final playing = snap.data?.playing ?? false;
+                        return Row(children: [
+                          IconButton(
+                            tooltip: playing ? 'إيقاف مؤقت' : 'تشغيل',
+                            onPressed: () async {
+                              if (playing) { await roomMusicPlayer!.pause(); }
+                              else { await roomMusicPlayer!.play(); }
+                              setDialogState(() {});
+                            },
+                            icon: Icon(playing ? Icons.pause_circle : Icons.play_circle,
+                              color: const Color(0xFFFFD987), size: 30),
+                          ),
+                          IconButton(
+                            tooltip: 'إيقاف الأغنية',
+                            onPressed: () async {
+                              await roomMusicPlayer!.stop();
+                              setDialogState(() {});
+                            },
+                            icon: const Icon(Icons.stop_circle, color: Colors.white70, size: 28),
+                          ),
+                          const Expanded(child: Text('التشغيل على هذا الجهاز فقط حالياً',
+                            style: TextStyle(color: Colors.white70, fontSize: 10))),
+                        ]);
+                      },
+                    ),
+                    const Divider(color: Color(0x55FFD987), height: 18),
+                    SwitchListTile.adaptive(
+                      contentPadding: EdgeInsets.zero,
+                      dense: true,
+                      value: allowEntranceEffects,
+                      activeColor: const Color(0xFFFFD987),
+                      title: const Text('تأثيرات الدخول', style: TextStyle(color: Colors.white, fontSize: 13)),
+                      subtitle: const Text('السماح بتأثيرات دخول الأعضاء', style: TextStyle(color: Colors.white60, fontSize: 10)),
+                      onChanged: (value) => setDialogState(() => allowEntranceEffects = value),
+                    ),
+                    SwitchListTile.adaptive(
+                      contentPadding: EdgeInsets.zero,
+                      dense: true,
+                      value: allowGiftEffects,
+                      activeColor: const Color(0xFFFFD987),
+                      title: const Text('تأثيرات الهدايا', style: TextStyle(color: Colors.white, fontSize: 13)),
+                      subtitle: const Text('السماح بعرض تأثيرات الهدايا', style: TextStyle(color: Colors.white60, fontSize: 10)),
+                      onChanged: (value) => setDialogState(() => allowGiftEffects = value),
+                    ),
+                  ]),
                 ),
                 const SizedBox(height: 12),
                 TextField(controller: moderatorController,
@@ -658,13 +781,15 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
             newBackgroundUrl = await _uploadRoomAsset(selectedBackground!, 'room-backgrounds');
           }
           if (selectedPopularImage != null) {
-            newPopularUrl = await _uploadRoomAsset(selectedPopularImage!, 'users-popular');
+            newPopularUrl = await _uploadRoomAsset(selectedPopularImage!, 'room-popular-images');
           }
           await FirebaseFunctions.instance.httpsCallable('updateRoomSettings').call({
             'roomId': widget.roomId,
             'title': name,
             'roomLevel': roomLevel,
             'moderatorUid': moderatorController.text.trim(),
+            'allowEntranceEffects': allowEntranceEffects,
+            'allowGiftEffects': allowGiftEffects,
             if (newBackgroundUrl != null) 'imageUrl': newBackgroundUrl,
             if (newPopularUrl != null) 'popularImageUrl': newPopularUrl,
           });
@@ -954,7 +1079,14 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
     }
   }
   @override
-  void dispose() { micRewardHeartbeat?.cancel(); unawaited(_stopMicRewardSession()); widget.room.disconnect(); super.dispose(); }
+  void dispose() {
+    micRewardHeartbeat?.cancel();
+    unawaited(_stopMicRewardSession());
+    final player = roomMusicPlayer;
+    if (player != null) unawaited(player.dispose());
+    widget.room.disconnect();
+    super.dispose();
+  }
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
@@ -1055,10 +1187,10 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
                 ),
                 if (widget.isHost)
                   IconButton(
-                    tooltip: 'إعدادات مجانية: تغيير الخلفية والصورة',
+                    tooltip: 'افتح صندوق أدوات الغرفة',
                     visualDensity: VisualDensity.compact,
                     onPressed: _openRoomSettings,
-                    icon: const Icon(Icons.tune, color: Color(0xFFFFD987)),
+                    icon: const Icon(Icons.settings_applications, color: Color(0xFFFFD987), size: 28),
                   ),
               ],
             );
