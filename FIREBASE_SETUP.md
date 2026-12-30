@@ -10,12 +10,12 @@ The Firebase project currently selected for LAVORA is:
 
 - Project ID: `lavora-2b4b8`
 - Project number: `704382458111`
-- Existing Firebase web app ID: `1:704382458111:web:521ac57362a299e682b860`
+- Firebase web app ID: `1:704382458111:web:1cae7a4ef004d15aec14ca`
 - Android application package to register: `com.lavora.lavora`
 
-Do not use the older project ID `lavora-2b4b8` when configuring this selected
-Firebase project. If you intentionally switch Firebase projects later, update all
-platform configuration consistently.
+Use this single Firebase project for both Android and Web. The Flutter Web
+configuration in `lib/firebase_options.dart` and Android app configuration are
+both registered to this project.
 
 ### Register Android
 
