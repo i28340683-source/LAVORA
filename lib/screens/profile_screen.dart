@@ -83,6 +83,37 @@ class _ProfilePageState extends State<ProfilePage> {
     }
   }
 
+  Future<void> pickPopularImage() async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null || uploadingAvatar) return;
+    try {
+      final image = await ImagePicker().pickImage(
+        source: ImageSource.gallery, imageQuality: 85, maxWidth: 900,
+      );
+      if (image == null) return;
+      final bytes = await image.readAsBytes();
+      if (bytes.isEmpty || bytes.length > 5 * 1024 * 1024) {
+        throw StateError('حجم الصورة يجب ألا يتجاوز 5 ميغابايت.');
+      }
+      final ext = image.name.toLowerCase().split('.').last;
+      final type = ext == 'png' ? 'image/png' : ext == 'webp' ? 'image/webp' : 'image/jpeg';
+      setState(() => uploadingAvatar = true);
+      final ref = FirebaseStorage.instance.ref()
+          .child('users/${user.uid}/popular/popular.${type == 'image/png' ? 'png' : type == 'image/webp' ? 'webp' : 'jpg'}');
+      await ref.putData(bytes, SettableMetadata(contentType: type));
+      final url = await ref.getDownloadURL();
+      await FirebaseFirestore.instance.collection('users').doc(user.uid)
+          .update({'popularImageUrl': url});
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('تم تحديث صورة الشائعة.')));
+    } catch (error) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('تعذر تحديث صورة الشائعة: $error')));
+    } finally {
+      if (mounted) setState(() => uploadingAvatar = false);
+    }
+  }
+
   Future<void> editProfile(Map<String, dynamic> data) async {
     final name = TextEditingController(text: (data['displayName'] ?? '').toString());
     final bio = TextEditingController(text: (data['bio'] ?? '').toString());
@@ -173,6 +204,7 @@ class _ProfilePageState extends State<ProfilePage> {
           final fans = (data['fansCount'] ?? 0).toString();
           final charisma = (data['charisma'] ?? 0).toString();
           final photoUrl = (data['photoUrl'] ?? '').toString();
+          final popularImageUrl = (data['popularImageUrl'] ?? '').toString();
           final role = (data['role'] ?? 'user').toString();
           final badges = Map<String, dynamic>.from(data['badges'] as Map? ?? {});
           final inviteCode = (data['inviteCode'] ?? 'غير متوفر').toString();
@@ -220,8 +252,29 @@ class _ProfilePageState extends State<ProfilePage> {
                 ),
               ),
               const SizedBox(height: 14),
-              Center(child: Text(displayName,
-                style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: Color(0xFFFFE8B5)))),
+              Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                InkWell(
+                  onTap: pickPopularImage,
+                  borderRadius: BorderRadius.circular(24),
+                  child: CircleAvatar(
+                    radius: 15,
+                    backgroundColor: const Color(0xFFE7BD62),
+                    backgroundImage: popularImageUrl.isNotEmpty ? NetworkImage(popularImageUrl) : null,
+                    child: popularImageUrl.isEmpty
+                        ? const Icon(Icons.auto_awesome, size: 17, color: Color(0xFF321720))
+                        : null,
+                  ),
+                ),
+                const SizedBox(width: 9),
+                Flexible(child: Text(displayName,
+                  maxLines: 1, overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: Color(0xFFFFE8B5)))),
+                IconButton(
+                  tooltip: 'تغيير صورة الشائعة',
+                  onPressed: uploadingAvatar ? null : pickPopularImage,
+                  icon: const Icon(Icons.edit, size: 17, color: Color(0xFFE7BD62)),
+                ),
+              ]),
               const SizedBox(height: 4),
               Center(child: Text(username, style: const TextStyle(color: Color(0xFFD9C5A4)))),
               const SizedBox(height: 5),
