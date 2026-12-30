@@ -312,6 +312,42 @@ export const createRoom = onCall(async (request) => {
   return { roomId: roomRef.id };
 });
 
+
+export const updateRoomAppearance = onCall(async (request) => {
+  const uid = requireUid(request);
+  await requireActiveUser(uid);
+  const roomId = String(request.data?.roomId ?? "").trim();
+  const imageUrl = String(request.data?.imageUrl ?? "").trim();
+  if (!roomId || roomId.length > 128 || imageUrl.length > 3000) {
+    throw new HttpsError("invalid-argument", "بيانات خلفية الغرفة غير صالحة.");
+  }
+
+  let parsed: URL;
+  try {
+    parsed = new URL(imageUrl);
+  } catch {
+    throw new HttpsError("invalid-argument", "رابط الصورة غير صالح.");
+  }
+  const decodedPath = decodeURIComponent(parsed.pathname);
+  if (parsed.protocol !== "https:" ||
+      parsed.hostname !== "firebasestorage.googleapis.com" ||
+      !decodedPath.includes(`/o/room-backgrounds/${uid}/`)) {
+    throw new HttpsError("permission-denied", "يجب رفع الصورة إلى مجلد خلفياتك في Firebase Storage.");
+  }
+
+  const roomRef = db.collection("rooms").doc(roomId);
+  const roomSnap = await roomRef.get();
+  if (!roomSnap.exists) throw new HttpsError("not-found", "الغرفة غير موجودة.");
+  if (roomSnap.data()?.hostUid !== uid) {
+    throw new HttpsError("permission-denied", "تغيير الخلفية متاح لمضيف الغرفة فقط.");
+  }
+  await roomRef.update({
+    imageUrl,
+    appearanceUpdatedAt: FieldValue.serverTimestamp()
+  });
+  return { success: true };
+});
+
 export const createRoomToken = onCall(
   { secrets: [livekitApiKey, livekitApiSecret, livekitUrl] },
   async (request) => {
