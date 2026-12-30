@@ -1,7 +1,10 @@
 import 'dart:async';
+import 'dart:io';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_storage/firebase_storage.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:livekit_client/livekit_client.dart' hide ConnectionState;
 import 'package:uuid/uuid.dart';
@@ -293,6 +296,7 @@ class _LiveRoomPage extends StatefulWidget {
 
 class _LiveRoomPageState extends State<_LiveRoomPage> {
   bool microphoneOn = false;
+  bool backgroundUploading = false;
   bool leaving = false;
   int micRewardSeconds = 0;
   bool micRewardClaimed = false;
@@ -427,6 +431,49 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
     }
   }
 
+
+  Future<void> changeRoomBackground() async {
+    if (!widget.isHost || backgroundUploading) return;
+    final image = await ImagePicker().pickImage(
+      source: ImageSource.gallery,
+      imageQuality: 85,
+      maxWidth: 1920,
+    );
+    if (image == null || !mounted) return;
+    setState(() => backgroundUploading = true);
+    try {
+      final uid = FirebaseAuth.instance.currentUser?.uid;
+      if (uid == null) throw StateError('يجب تسجيل الدخول أولاً.');
+      final fileName = '${widget.roomId}_${DateTime.now().millisecondsSinceEpoch}.jpg';
+      final storageRef = FirebaseStorage.instance
+          .ref('room-backgrounds/$uid/$fileName');
+      await storageRef.putFile(
+        File(image.path),
+        SettableMetadata(contentType: 'image/jpeg'),
+      );
+      final imageUrl = await storageRef.getDownloadURL();
+      await FirebaseFunctions.instance.httpsCallable('updateRoomAppearance').call({
+        'roomId': widget.roomId,
+        'imageUrl': imageUrl,
+      });
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('تم تحديث خلفية الغرفة.')),
+        );
+      }
+    } on FirebaseFunctionsException catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.message ?? 'تعذر حفظ خلفية الغرفة.')),
+      );
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('تعذر رفع الصورة. تحقق من اتصالك وصلاحية التخزين.')),
+      );
+    } finally {
+      if (mounted) setState(() => backgroundUploading = false);
+    }
+  }
+
   Future<void> leave() async {
     if (leaving) return;
     setState(() => leaving = true);
@@ -541,6 +588,14 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
     appBar: AppBar(
       title: Text(widget.title),
       actions: [
+        if (widget.isHost)
+          IconButton(
+            tooltip: 'تغيير خلفية الغرفة',
+            onPressed: backgroundUploading ? null : changeRoomBackground,
+            icon: backgroundUploading
+                ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                : const Icon(Icons.wallpaper),
+          ),
         if (!widget.isHost)
           IconButton(
             tooltip: 'إرسال هدية',
