@@ -334,7 +334,7 @@ class _RoomsPageState extends State<RoomsPage> {
               const Padding(padding: EdgeInsets.all(30), child: Center(child: CircularProgressIndicator()))
             else if (rooms.isEmpty)
               const Card(child: Padding(padding: EdgeInsets.all(24), child: Column(children: [
-                Icon(Icons.headphones, size: 52, color: Color(0xFFE7BD62)),
+                Icon(Icons.headphones, size: 32, color: Color(0xFFE7BD62)),
                 SizedBox(height: 12),
                 Text('لا توجد غرف مباشرة الآن'),
                 SizedBox(height: 5),
@@ -342,7 +342,7 @@ class _RoomsPageState extends State<RoomsPage> {
               ])))
             else if (_filteredRooms(rooms).isEmpty)
               Card(child: Padding(padding: const EdgeInsets.all(22), child: Column(children: [
-                const Icon(Icons.headphones, size: 42, color: Color(0xFFE7BD62)),
+                const Icon(Icons.headphones, size: 30, color: Color(0xFFE7BD62)),
                 const SizedBox(height: 9),
                 Text(selectedTab == 'following'
                     ? 'لا توجد غرف من الحسابات التي تتابعها'
@@ -479,7 +479,7 @@ class _RoomArtwork extends StatelessWidget {
       begin: Alignment.topRight, end: Alignment.bottomLeft,
       colors: [Color(0xFF6A3A87), Color(0xFF24102F), Color(0xFF080D12)],
     )),
-    child: const Center(child: Icon(Icons.graphic_eq, size: 46, color: Color(0xFFE7BD62))),
+    child: const Center(child: Icon(Icons.graphic_eq, size: 30, color: Color(0xFFE7BD62))),
   );
 }
 
@@ -700,7 +700,7 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
                               setDialogState(() {});
                             },
                             icon: Icon(playing ? Icons.pause_circle : Icons.play_circle,
-                              color: const Color(0xFFFFD987), size: 30),
+                              color: const Color(0xFFFFD987), size: 24),
                           ),
                           IconButton(
                             tooltip: 'إيقاف الأغنية',
@@ -708,7 +708,7 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
                               await roomMusicPlayer!.stop();
                               setDialogState(() {});
                             },
-                            icon: const Icon(Icons.stop_circle, color: Colors.white70, size: 28),
+                            icon: const Icon(Icons.stop_circle, color: Colors.white70, size: 23),
                           ),
                           const Expanded(child: Text('التشغيل على هذا الجهاز فقط حالياً',
                             style: TextStyle(color: Colors.white70, fontSize: 10))),
@@ -1138,7 +1138,7 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
             : null,
         child: minimized
       ? Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const Icon(Icons.graphic_eq, size: 44, color: Colors.amber),
+          const Icon(Icons.graphic_eq, size: 30, color: Colors.amber),
           const SizedBox(height: 8),
           Text('الغرفة مستمرة في الخلفية: ${displayTitle}'),
           const SizedBox(height: 10),
@@ -1148,7 +1148,7 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
           TextButton(onPressed: leaving ? null : leave, child: const Text('إنهاء الاتصال')),
         ]))
       : ListView(padding: const EdgeInsets.all(14), children: [
-        const Icon(Icons.graphic_eq, size: 42, color: Colors.amber), const SizedBox(height: 8),
+        const Icon(Icons.graphic_eq, size: 30, color: Colors.amber), const SizedBox(height: 8),
         if (widget.isHost) ...[_hostDailyMicTask(), const SizedBox(height: 7)],
         StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
           stream: FirebaseFirestore.instance.collection('rooms').doc(widget.roomId).snapshots(),
@@ -1190,7 +1190,7 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
                     tooltip: 'افتح صندوق أدوات الغرفة',
                     visualDensity: VisualDensity.compact,
                     onPressed: _openRoomSettings,
-                    icon: const Icon(Icons.settings_applications, color: Color(0xFFFFD987), size: 28),
+                    icon: const Icon(Icons.settings_applications, color: Color(0xFFFFD987), size: 23),
                   ),
               ],
             );
