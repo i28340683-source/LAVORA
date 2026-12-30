@@ -65,7 +65,7 @@
 <body>
   <div id="lavora-install-wrap">
     <button id="lavora-install-btn" type="button" aria-label="تثبيت LAVORA من Google Chrome">
-      تثبيت لافورا ↓
+      تنزيل وتثبيت لافورا ↓
     </button>
   </div>
   <div id="lavora-install-note" role="status" hidden></div>
@@ -95,18 +95,22 @@
           return;
         }
         if (deferredPrompt) {
-          deferredPrompt.prompt();
+          await deferredPrompt.prompt();
           const choice = await deferredPrompt.userChoice;
           deferredPrompt = null;
           if (choice && choice.outcome === 'accepted') {
             installBtn.hidden = true;
           }
+          if (choice && choice.outcome === 'dismissed') {
+            note.textContent = 'لم يتم التثبيت بعد. اضغط الزر مرة أخرى أو افتح قائمة Chrome (⋮) واختر «تثبيت التطبيق».';
+            note.hidden = false;
+          }
           return;
         }
         const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
         note.textContent = isIOS
-          ? 'لتثبيت لافورا على iPhone: افتح الصفحة في Safari، اضغط زر المشاركة، ثم اختر «إضافة إلى الشاشة الرئيسية».'
-          : 'لتثبيت لافورا: افتح قائمة Chrome (⋮)، ثم اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».';
+          ? 'لتنزيل لافورا على iPhone: افتح الصفحة في Safari، اضغط زر المشاركة، ثم اختر «إضافة إلى الشاشة الرئيسية». لا تستخدم نسخ الرابط.'
+          : 'لتنزيل وتثبيت لافورا على Android: افتح قائمة Chrome (⋮)، ثم اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية». إذا ظهر زر «تثبيت» في أسفل الصفحة فاضغطه. لا يتم نسخ الرابط.';
         note.hidden = false;
         window.setTimeout(() => { note.hidden = true; }, 7000);
       });
