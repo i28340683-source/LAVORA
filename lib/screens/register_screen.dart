@@ -60,10 +60,6 @@ class _RegisterScreenState extends State<RegisterScreen>
     }
     await FirebaseFirestore.instance.collection('users').doc(refreshedUser.uid).set({
       'uid': refreshedUser.uid,
-      if (refreshedUser.emailVerified && refreshedUser.email != null)
-        'email': refreshedUser.email,
-      if (refreshedUser.phoneNumber != null)
-        'phoneNumber': refreshedUser.phoneNumber,
       'role': 'user',
       'accountStatus': 'active',
       'createdAt': FieldValue.serverTimestamp(),
