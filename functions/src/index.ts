@@ -55,6 +55,34 @@ export const publishAppAnnouncement = onCall(async (request) => {
   return { success: true, announcementId: announcementRef.id };
 });
 
+const profileCountryNames: Record<string, string> = {
+  LB: "لبنان",
+  SY: "سوريا",
+  EG: "مصر",
+  IQ: "العراق",
+  PS: "فلسطين",
+  JO: "الأردن",
+  SA: "السعودية",
+  AE: "الإمارات",
+  KW: "الكويت",
+  QA: "قطر",
+  BH: "البحرين",
+  OM: "عُمان",
+  YE: "اليمن",
+  SD: "السودان",
+  LY: "ليبيا",
+  TN: "تونس",
+  DZ: "الجزائر",
+  MA: "المغرب",
+  MR: "موريتانيا",
+  SO: "الصومال",
+  DJ: "جيبوتي",
+  KM: "جزر القمر",
+  IN: "الهند",
+  PK: "باكستان",
+  BD: "بنغلاديش",
+};
+
 export const completeRegistration = onCall(async (request) => {
   const uid = requireUid(request);
   const authEmail = request.auth?.token.email;
@@ -72,6 +100,18 @@ export const completeRegistration = onCall(async (request) => {
   }
 
   const code = String(request.data?.code ?? "").trim().toUpperCase();
+  const displayName = String(request.data?.displayName ?? "").trim();
+  const countryCode = String(request.data?.countryCode ?? "").trim().toUpperCase();
+  const birthDate = String(request.data?.birthDate ?? "").trim();
+  const age = Number(request.data?.age);
+  const photoUrl = String(request.data?.photoUrl ?? "").trim();
+  if (displayName.length < 2 || displayName.length > 40 ||
+      !profileCountryNames[countryCode] ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(birthDate) ||
+      !Number.isInteger(age) || age < 0 || age > 120 ||
+      photoUrl.length > 2048 || (photoUrl && !photoUrl.startsWith("https://"))) {
+    throw new HttpsError("invalid-argument", "يرجى إكمال الاسم والبلد وتاريخ الميلاد بصورة صحيحة.");
+  }
   let inviterRef: DocumentReference | null = null;
   if (code) {
     if (code.length > 32) {
@@ -113,9 +153,15 @@ export const completeRegistration = onCall(async (request) => {
       inviteCode: "LAV-" + uid.toUpperCase(),
       invitedCount: 0,
       invitationRewards: 0,
+      displayName, countryCode, birthDate, age,
+      ...(photoUrl ? { photoUrl } : {}),
       ...(inviterRef ? { invitedBy: inviterRef.id, invitationCodeUsed: code } : {})
     });
   });
+  await db.collection("publicProfiles").doc(uid).set({
+    uid, displayName, countryCode, age, photoUrl,
+    updatedAt: FieldValue.serverTimestamp()
+  }, { merge: true });
   return { success: true };
 });
 

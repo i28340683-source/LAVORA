@@ -9,6 +9,34 @@ import 'wallet_screen.dart';
 import 'daily_reward_screen.dart';
 import 'agencies_screen.dart';
 
+const Map<String, Map<String, String>> _profileCountryLabels = {
+  'LB': {'name':'لبنان','flag':'🇱🇧'},
+  'SY': {'name':'سوريا','flag':'🇸🇾'},
+  'EG': {'name':'مصر','flag':'🇪🇬'},
+  'IQ': {'name':'العراق','flag':'🇮🇶'},
+  'PS': {'name':'فلسطين','flag':'🇵🇸'},
+  'JO': {'name':'الأردن','flag':'🇯🇴'},
+  'SA': {'name':'السعودية','flag':'🇸🇦'},
+  'AE': {'name':'الإمارات','flag':'🇦🇪'},
+  'KW': {'name':'الكويت','flag':'🇰🇼'},
+  'QA': {'name':'قطر','flag':'🇶🇦'},
+  'BH': {'name':'البحرين','flag':'🇧🇭'},
+  'OM': {'name':'عُمان','flag':'🇴🇲'},
+  'YE': {'name':'اليمن','flag':'🇾🇪'},
+  'SD': {'name':'السودان','flag':'🇸🇩'},
+  'LY': {'name':'ليبيا','flag':'🇱🇾'},
+  'TN': {'name':'تونس','flag':'🇹🇳'},
+  'DZ': {'name':'الجزائر','flag':'🇩🇿'},
+  'MA': {'name':'المغرب','flag':'🇲🇦'},
+  'MR': {'name':'موريتانيا','flag':'🇲🇷'},
+  'SO': {'name':'الصومال','flag':'🇸🇴'},
+  'DJ': {'name':'جيبوتي','flag':'🇩🇯'},
+  'KM': {'name':'جزر القمر','flag':'🇰🇲'},
+  'IN': {'name':'الهند','flag':'🇮🇳'},
+  'PK': {'name':'باكستان','flag':'🇵🇰'},
+  'BD': {'name':'بنغلاديش','flag':'🇧🇩'},
+};
+
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
 
@@ -70,6 +98,8 @@ class _ProfilePageState extends State<ProfilePage> {
           .collection('users')
           .doc(user.uid)
           .update({'photoUrl': photoUrl});
+      await FirebaseFirestore.instance.collection('publicProfiles').doc(user.uid)
+          .set({'photoUrl': photoUrl, 'updatedAt': FieldValue.serverTimestamp()}, SetOptions(merge: true));
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -156,6 +186,13 @@ class _ProfilePageState extends State<ProfilePage> {
     try {
       final uid = FirebaseAuth.instance.currentUser!.uid;
       await FirebaseFirestore.instance.collection('users').doc(uid).update(result);
+      await FirebaseFirestore.instance.collection('publicProfiles').doc(uid).set({
+        'displayName': result['displayName'],
+        'photoUrl': (data['photoUrl'] ?? '').toString(),
+        'countryCode': (data['countryCode'] ?? 'LB').toString(),
+        'age': (data['age'] as num?)?.toInt() ?? 0,
+        'updatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('تم تحديث الملف الشخصي.')));
@@ -212,6 +249,8 @@ class _ProfilePageState extends State<ProfilePage> {
           final role = (data['role'] ?? 'user').toString();
           final badges = Map<String, dynamic>.from(data['badges'] as Map? ?? {});
           final inviteCode = (data['inviteCode'] ?? 'غير متوفر').toString();
+           final country = _profileCountryLabels[(data['countryCode'] ?? '').toString()];
+           final age = (data['age'] as num?)?.toInt();
           final invitedCount = (data['invitedCount'] ?? 0).toString();
           return ListView(
             padding: const EdgeInsets.all(16),
@@ -309,6 +348,15 @@ class _ProfilePageState extends State<ProfilePage> {
                 ),
               ]),
               const SizedBox(height: 4),
+               if (country != null || age != null)
+                 Wrap(alignment: WrapAlignment.center, spacing: 8, children: [
+                   if (country != null)
+                     Chip(avatar: Text(country['flag']!, style: const TextStyle(fontSize: 17)),
+                       label: Text('#${country['name']}')),
+                   if (age != null && age >= 0)
+                     Chip(avatar: const Icon(Icons.cake_outlined, size: 16),
+                       label: Text('$age سنة')),
+                 ]),
               Center(child: Text(username, style: const TextStyle(color: Color(0xFFD9C5A4)))),
               const SizedBox(height: 5),
               Center(child: Text('UID: $publicUid', style: const TextStyle(fontSize: 12, color: Color(0xFFE7BD62)))),

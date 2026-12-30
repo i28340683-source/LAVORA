@@ -14,9 +14,9 @@ class InvitationService {
     }
   }
 
-  Future<void> completeRegistration(String code) async {
+  Future<void> completeRegistration(String code, {Map<String, dynamic> profile = const {}}) async {
     await functions.httpsCallable('completeRegistration').call(
-      <String, dynamic>{'code': code.trim().toUpperCase()},
+      <String, dynamic>{'code': code.trim().toUpperCase(), ...profile},
     );
   }
 }
