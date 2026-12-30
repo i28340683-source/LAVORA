@@ -107,7 +107,7 @@ export const completeRegistration = onCall(async (request) => {
   const photoUrl = String(request.data?.photoUrl ?? "").trim();
   if (displayName.length < 2 || displayName.length > 40 ||
       !profileCountryNames[countryCode] ||
-      !/^\\d{4}-\\d{2}-\\d{2}$/.test(birthDate) ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(birthDate) ||
       !Number.isInteger(age) || age < 0 || age > 120 ||
       photoUrl.length > 2048 || (photoUrl && !photoUrl.startsWith("https://"))) {
     throw new HttpsError("invalid-argument", "يرجى إكمال الاسم والبلد وتاريخ الميلاد بصورة صحيحة.");
