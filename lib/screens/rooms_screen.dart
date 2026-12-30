@@ -85,7 +85,7 @@ class _RoomsPageState extends State<RoomsPage> {
             DropdownButtonFormField<int>(
               value: micCapacity,
               decoration: const InputDecoration(labelText: 'عدد مقاعد الميكروفون'),
-              items: [1, 4, 6, 8, 10, 12, 16, 20, 30, 40, 50, 60]
+              items: List<int>.generate(60, (index) => index + 1)
                   .map((value) => DropdownMenuItem(value: value, child: Text('$value مقعد')))
                   .toList(),
               onChanged: (value) {
