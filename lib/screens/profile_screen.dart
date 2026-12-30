@@ -9,6 +9,34 @@ import 'wallet_screen.dart';
 import 'daily_reward_screen.dart';
 import 'agencies_screen.dart';
 
+const Map<String, Map<String, String>> _profileCountryLabels = {
+  'LB': {'name':'لبنان','flag':'🇱🇧'},
+  'SY': {'name':'سوريا','flag':'🇸🇾'},
+  'EG': {'name':'مصر','flag':'🇪🇬'},
+  'IQ': {'name':'العراق','flag':'🇮🇶'},
+  'PS': {'name':'فلسطين','flag':'🇵🇸'},
+  'JO': {'name':'الأردن','flag':'🇯🇴'},
+  'SA': {'name':'السعودية','flag':'🇸🇦'},
+  'AE': {'name':'الإمارات','flag':'🇦🇪'},
+  'KW': {'name':'الكويت','flag':'🇰🇼'},
+  'QA': {'name':'قطر','flag':'🇶🇦'},
+  'BH': {'name':'البحرين','flag':'🇧🇭'},
+  'OM': {'name':'عُمان','flag':'🇴🇲'},
+  'YE': {'name':'اليمن','flag':'🇾🇪'},
+  'SD': {'name':'السودان','flag':'🇸🇩'},
+  'LY': {'name':'ليبيا','flag':'🇱🇾'},
+  'TN': {'name':'تونس','flag':'🇹🇳'},
+  'DZ': {'name':'الجزائر','flag':'🇩🇿'},
+  'MA': {'name':'المغرب','flag':'🇲🇦'},
+  'MR': {'name':'موريتانيا','flag':'🇲🇷'},
+  'SO': {'name':'الصومال','flag':'🇸🇴'},
+  'DJ': {'name':'جيبوتي','flag':'🇩🇯'},
+  'KM': {'name':'جزر القمر','flag':'🇰🇲'},
+  'IN': {'name':'الهند','flag':'🇮🇳'},
+  'PK': {'name':'باكستان','flag':'🇵🇰'},
+  'BD': {'name':'بنغلاديش','flag':'🇧🇩'},
+};
+
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
 
@@ -70,6 +98,8 @@ class _ProfilePageState extends State<ProfilePage> {
           .collection('users')
           .doc(user.uid)
           .update({'photoUrl': photoUrl});
+      await FirebaseFirestore.instance.collection('publicProfiles').doc(user.uid)
+          .set({'photoUrl': photoUrl, 'updatedAt': FieldValue.serverTimestamp()}, SetOptions(merge: true));
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -156,6 +186,13 @@ class _ProfilePageState extends State<ProfilePage> {
     try {
       final uid = FirebaseAuth.instance.currentUser!.uid;
       await FirebaseFirestore.instance.collection('users').doc(uid).update(result);
+      await FirebaseFirestore.instance.collection('publicProfiles').doc(uid).set({
+        'displayName': result['displayName'],
+        'photoUrl': (data['photoUrl'] ?? '').toString(),
+        'countryCode': (data['countryCode'] ?? 'LB').toString(),
+        'age': (data['age'] as num?)?.toInt() ?? 0,
+        'updatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('تم تحديث الملف الشخصي.')));
