@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'daily_reward_screen.dart';
 import 'profile_screen.dart';
@@ -55,7 +56,12 @@ class _HomePageState extends State<HomePage> {
         ),
       ),
       child: Scaffold(
-        body: IndexedStack(index: selectedIndex, children: _pages),
+        body: Column(
+          children: [
+            const _AnnouncementBanner(),
+            Expanded(child: IndexedStack(index: selectedIndex, children: _pages)),
+          ],
+        ),
         extendBody: true,
         bottomNavigationBar: SafeArea(
           top: false,
@@ -179,6 +185,114 @@ class _NavItem extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _AnnouncementBanner extends StatefulWidget {
+  const _AnnouncementBanner();
+
+  @override
+  State<_AnnouncementBanner> createState() => _AnnouncementBannerState();
+}
+
+class _AnnouncementBannerState extends State<_AnnouncementBanner> {
+  String? dismissedId;
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+      stream: FirebaseFirestore.instance
+          .collection('appAnnouncements')
+          .where('published', isEqualTo: true)
+          .orderBy('publishedAt', descending: true)
+          .limit(1)
+          .snapshots(),
+      builder: (context, snapshot) {
+        if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
+          return const SizedBox.shrink();
+        }
+        final doc = snapshot.data!.docs.first;
+        final data = doc.data();
+        if (dismissedId == doc.id) return const SizedBox.shrink();
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+          child: Material(
+            color: const Color(0xFF17372F),
+            borderRadius: BorderRadius.circular(14),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(14),
+              onTap: () => showDialog<void>(
+                context: context,
+                builder: (dialogContext) => AlertDialog(
+                  backgroundColor: const Color(0xFF151B22),
+                  title: Text(
+                    (data['title'] ?? 'تحديث جديد من LAVORA').toString(),
+                    textDirection: TextDirection.rtl,
+                    style: const TextStyle(color: Color(0xFFE7BD62)),
+                  ),
+                  content: SingleChildScrollView(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if ((data['imageUrl'] ?? '').toString().startsWith('https://'))
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(12),
+                            child: Image.network(
+                              data['imageUrl'].toString(),
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                            ),
+                          ),
+                        const SizedBox(height: 10),
+                        Text(
+                          (data['message'] ?? '').toString(),
+                          textDirection: TextDirection.rtl,
+                          style: const TextStyle(color: Colors.white),
+                        ),
+                      ],
+                    ),
+                  ),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(dialogContext),
+                      child: const Text('إغلاق'),
+                    ),
+                  ],
+                ),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                child: Row(
+                  children: [
+                    const Icon(Icons.campaign_rounded, color: Color(0xFFE7BD62)),
+                    const SizedBox(width: 9),
+                    Expanded(
+                      child: Text(
+                        (data['title'] ?? 'تحديث جديد في LAVORA').toString(),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textDirection: TextDirection.rtl,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'إخفاء الإعلان',
+                      visualDensity: VisualDensity.compact,
+                      onPressed: () => setState(() => dismissedId = doc.id),
+                      icon: const Icon(Icons.close, color: Colors.white70, size: 18),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }
