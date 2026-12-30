@@ -1,3 +1,5 @@
+import 'package:firebase_storage/firebase_storage.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -22,6 +24,7 @@ class _AdminPageState extends State<AdminPage> {
   bool savingBadge = false;
   bool badgeEnabled = true;
   bool publishingAnnouncement = false;
+  bool uploadingAnnouncementImage = false;
 
   static const Map<String, String> roleLabels = {
     'superAdmin': 'Super Admin',
@@ -83,6 +86,39 @@ class _AdminPageState extends State<AdminPage> {
   bool get canManage => availableRoles(actorRole).isNotEmpty;
   bool get canManageBadge => actorRole == 'owner' || actorRole == 'superAdmin';
   bool get canPublishAnnouncement => actorRole == 'owner' || actorRole == 'superAdmin';
+
+  Future<void> pickAnnouncementImage() async {
+    try {
+      final user = FirebaseAuth.instance.currentUser;
+      if (user == null) throw StateError('يجب تسجيل الدخول أولاً.');
+      final image = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 82,
+        maxWidth: 1400,
+      );
+      if (image == null) return;
+      setState(() => uploadingAnnouncementImage = true);
+      final bytes = await image.readAsBytes();
+      final contentType = image.mimeType ?? 'image/jpeg';
+      final extension = contentType == 'image/png' ? 'png' :
+          contentType == 'image/webp' ? 'webp' : 'jpg';
+      final ref = FirebaseStorage.instance.ref(
+        'app-announcements/${user.uid}/${DateTime.now().millisecondsSinceEpoch}.$extension',
+      );
+      await ref.putData(
+        bytes,
+        SettableMetadata(contentType: contentType),
+      );
+      final url = await ref.getDownloadURL();
+      if (!mounted) return;
+      announcementImageUrl.text = url;
+      showMessage('تم رفع صورة الإعلان.');
+    } catch (error) {
+      showMessage('تعذر رفع صورة الإعلان: $error');
+    } finally {
+      if (mounted) setState(() => uploadingAnnouncementImage = false);
+    }
+  }
 
   Future<void> publishAnnouncement() async {
     final title = announcementTitle.text.trim();
@@ -302,6 +338,14 @@ class _AdminPageState extends State<AdminPage> {
                 hintText: 'https://...',
                 border: OutlineInputBorder(),
               ),
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: uploadingAnnouncementImage ? null : pickAnnouncementImage,
+              icon: const Icon(Icons.photo_library_outlined),
+              label: Text(uploadingAnnouncementImage
+                  ? 'جارٍ رفع الصورة...'
+                  : 'اختيار صورة الإعلان من الهاتف'),
             ),
             const SizedBox(height: 10),
             FilledButton.icon(
