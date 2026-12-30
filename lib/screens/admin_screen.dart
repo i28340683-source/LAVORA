@@ -130,11 +130,15 @@ class _AdminPageState extends State<AdminPage> {
     }
     setState(() => publishingAnnouncement = true);
     try {
-      await FirebaseFunctions.instance.httpsCallable('publishAppAnnouncement').call(
+      await FirebaseFirestore.instance.collection('appAnnouncements').add(
         <String, dynamic>{
           'title': title,
           'message': message,
-          'imageUrl': imageUrl,
+          'imageUrl': imageUrl.isEmpty ? null : imageUrl,
+          'published': true,
+          'createdBy': FirebaseAuth.instance.currentUser!.uid,
+          'publishedAt': FieldValue.serverTimestamp(),
+          'createdAt': FieldValue.serverTimestamp(),
         },
       );
       announcementTitle.clear();
