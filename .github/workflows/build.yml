@@ -217,6 +217,15 @@ jobs:
           name: app-release-aab
           path: build/app/outputs/bundle/release/app-release.aab
 
+      - name: إنشاء أيقونات Chrome المطلوبة للتثبيت
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y librsvg2-bin
+          rsvg-convert -w 192 -h 192 web/icons/lavora.svg > web/icons/lavora-192.png
+          rsvg-convert -w 512 -h 512 web/icons/lavora.svg > web/icons/lavora-512.png
+          test -s web/icons/lavora-192.png
+          test -s web/icons/lavora-512.png
+
       - name: بناء نسخة الويب للتثبيت من Chrome
         run: flutter build web --release --base-href /LAVORA/
 
