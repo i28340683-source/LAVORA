@@ -17,12 +17,13 @@ class DefaultFirebaseOptions {
   }
 
   static const FirebaseOptions web = FirebaseOptions(
-    apiKey: 'AIzaSyABE-rpBleR7FQK0w21kkolvQZjioLVgiM',
-    appId: '1:1008627207969:web:521ac57362a299e682b860',
-    messagingSenderId: '1008627207969',
-    projectId: 'circular-byway-34flp',
-    authDomain: 'circular-byway-34flp.firebaseapp.com',
-    storageBucket: 'circular-byway-34flp.firebasestorage.app',
+    apiKey: 'AIzaSyBlg7IdoTcKIxFhY01BkOk1Ht2Ru8t3GPk',
+    appId: '1:704382458111:web:1cae7a4ef004d15aec14ca',
+    messagingSenderId: '704382458111',
+    projectId: 'lavora-2b4b8',
+    authDomain: 'lavora-2b4b8.firebaseapp.com',
+    storageBucket: 'lavora-2b4b8.firebasestorage.app',
+    measurementId: 'G-E22NTX3VS3',
   );
 
   static const FirebaseOptions android = FirebaseOptions(
