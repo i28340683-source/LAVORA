@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:livekit_client/livekit_client.dart' hide ConnectionState;
 import 'package:uuid/uuid.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -15,6 +16,24 @@ class RoomsPage extends StatefulWidget {
 
 class _RoomsPageState extends State<RoomsPage> {
   bool creating = false;
+  String selectedTab = 'rooms';
+  String searchText = '';
+  Set<String> followingHostUids = {};
+
+  @override
+  void initState() { super.initState(); _loadFollowing(); }
+
+  Future<void> _loadFollowing() async {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) return;
+    try {
+      final snapshot = await FirebaseFirestore.instance.collection('users').doc(uid).get();
+      final data = snapshot.data() ?? {};
+      final raw = data['followingUids'] ?? data['followingIds'] ?? data['following'];
+      if (!mounted || raw is! List) return;
+      setState(() => followingHostUids = raw.map((value) => value.toString()).toSet());
+    } catch (_) {}
+  }
   void message(String value) {
     if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(value)));
   }
@@ -118,14 +137,33 @@ class _RoomsPageState extends State<RoomsPage> {
     }
   }
 
+  List<QueryDocumentSnapshot<Map<String, dynamic>>> _filteredRooms(
+      List<QueryDocumentSnapshot<Map<String, dynamic>>> rooms) {
+    final query = searchText;
+    return rooms.where((doc) {
+      final data = doc.data();
+      final hostUid = (data['hostUid'] ?? '').toString();
+      final popular = data['isPopular'] == true || data['popular'] == true;
+      if (selectedTab == 'following' && !followingHostUids.contains(hostUid)) return false;
+      if (selectedTab == 'popular' && !popular) return false;
+      if (query.isEmpty) return true;
+      final title = (data['title'] ?? '').toString().toLowerCase();
+      final host = (data['hostName'] ?? '').toString().toLowerCase();
+      return title.contains(query) || host.contains(query);
+    }).toList();
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
       title: const Text('LAVORA • لافورا', style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: 1)),
       centerTitle: true,
       actions: [
-        IconButton(tooltip: 'بحث', onPressed: () => message('البحث في الغرف قيد الإعداد.'),
-          icon: const Icon(Icons.search)),
+        IconButton(tooltip: 'بحث', onPressed: () {
+          showSearch(context: context, delegate: _RoomSearchDelegate(
+            onSearch: (value) => setState(() => searchText = value),
+          ));
+        }, icon: const Icon(Icons.search)),
       ],
     ),
     floatingActionButton: FloatingActionButton.extended(
@@ -144,14 +182,25 @@ class _RoomsPageState extends State<RoomsPage> {
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 108),
           children: [
             Row(children: [
-              const Text('الرئيسية', style: TextStyle(color: Color(0xFFE7BD62), fontWeight: FontWeight.bold)),
-              const SizedBox(width: 22),
-              TextButton(onPressed: () => message('قسم الأنشطة قيد الإعداد.'),
-                child: const Text('الأنشطة')),
-              const Spacer(),
-              TextButton.icon(onPressed: () => message('اختيار الدولة سيُضاف مع إعدادات المنطقة.'),
-                icon: const Icon(Icons.public, size: 17), label: const Text('دولة')),
+              _RoomTab(label: 'متابعة', selected: selectedTab == 'following',
+                onTap: () => setState(() => selectedTab = 'following')),
+              const SizedBox(width: 8),
+              _RoomTab(label: 'غرف', selected: selectedTab == 'rooms',
+                onTap: () => setState(() => selectedTab = 'rooms')),
+              const SizedBox(width: 8),
+              _RoomTab(label: 'شائعة', selected: selectedTab == 'popular',
+                onTap: () => setState(() => selectedTab = 'popular')),
             ]),
+            const SizedBox(height: 8),
+            TextField(
+              onChanged: (value) => setState(() => searchText = value.trim().toLowerCase()),
+              decoration: InputDecoration(
+                hintText: 'ابحث عن غرفة أو مضيف', prefixIcon: const Icon(Icons.search),
+                filled: true,
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
+                contentPadding: const EdgeInsets.symmetric(vertical: 0),
+              ),
+            ),
             const SizedBox(height: 8),
             Container(
               padding: const EdgeInsets.all(20),
@@ -209,8 +258,16 @@ class _RoomsPageState extends State<RoomsPage> {
                 SizedBox(height: 5),
                 Text('أنشئ أول غرفة صوتية وابدأ اللقاء.', textAlign: TextAlign.center),
               ])))
+            else if (_filteredRooms(rooms).isEmpty)
+              Card(child: Padding(padding: const EdgeInsets.all(22), child: Column(children: [
+                const Icon(Icons.headphones, size: 42, color: Color(0xFFE7BD62)),
+                const SizedBox(height: 9),
+                Text(selectedTab == 'following'
+                    ? 'لا توجد غرف من الحسابات التي تتابعها'
+                    : selectedTab == 'popular' ? 'لا توجد غرف شائعة حالياً' : 'لا توجد نتائج مطابقة'),
+              ])))
             else
-              ...rooms.map((doc) {
+              ..._filteredRooms(rooms).map((doc) {
                 final data = doc.data();
                 final title = (data['title'] ?? 'غرفة LAVORA').toString();
                 final hostUid = (data['hostUid'] ?? '').toString();
@@ -218,6 +275,8 @@ class _RoomsPageState extends State<RoomsPage> {
                 final category = (data['category'] ?? 'عام').toString();
                 final count = data['memberCount'] ?? data['participantsCount'];
                 final imageUrl = (data['imageUrl'] ?? '').toString();
+                final hostPhotoUrl = (data['hostPhotoUrl'] ?? '').toString();
+                final isPopular = data['isPopular'] == true || data['popular'] == true;
                 return Card(
                   clipBehavior: Clip.antiAlias,
                   margin: const EdgeInsets.only(bottom: 12),
@@ -231,6 +290,11 @@ class _RoomsPageState extends State<RoomsPage> {
                               errorBuilder: (_, __, ___) => const _RoomArtwork())
                           else
                             const _RoomArtwork(),
+                          if (isPopular)
+                            Positioned(top: 10, left: 10,
+                              child: Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                                decoration: BoxDecoration(color: const Color(0xFFE7BD62), borderRadius: BorderRadius.circular(18)),
+                                child: const Text('شائعة', style: TextStyle(color: Color(0xFF321720), fontWeight: FontWeight.w900, fontSize: 11)))),
                           Positioned(top: 10, right: 10,
                             child: Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                               decoration: BoxDecoration(color: const Color(0xFFE7BD62),
@@ -248,8 +312,9 @@ class _RoomsPageState extends State<RoomsPage> {
                       ),
                       Padding(padding: const EdgeInsets.fromLTRB(14, 11, 14, 13),
                         child: Row(children: [
-                          const CircleAvatar(radius: 17, backgroundColor: Color(0xFF5A2637),
-                            child: Icon(Icons.person, color: Color(0xFFE7BD62), size: 19)),
+                          CircleAvatar(radius: 17, backgroundColor: const Color(0xFF5A2637),
+                            backgroundImage: hostPhotoUrl.isNotEmpty ? NetworkImage(hostPhotoUrl) : null,
+                            child: hostPhotoUrl.isEmpty ? const Icon(Icons.person, color: Color(0xFFE7BD62), size: 19) : null),
                           const SizedBox(width: 9),
                           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                             Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
@@ -268,6 +333,41 @@ class _RoomsPageState extends State<RoomsPage> {
       },
     ),
   );
+}
+
+class _RoomTab extends StatelessWidget {
+  const _RoomTab({required this.label, required this.selected, required this.onTap});
+  final String label; final bool selected; final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) => Expanded(child: InkWell(
+    borderRadius: BorderRadius.circular(18), onTap: onTap,
+    child: Container(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      decoration: BoxDecoration(
+        color: selected ? const Color(0xFFE7BD62) : const Color(0xFF4A2933),
+        borderRadius: BorderRadius.circular(18)),
+      alignment: Alignment.center,
+      child: Text(label, style: TextStyle(
+        color: selected ? const Color(0xFF321720) : const Color(0xFFFFEBD0),
+        fontWeight: FontWeight.w900)),
+    ),
+  ));
+}
+
+class _RoomSearchDelegate extends SearchDelegate<String> {
+  _RoomSearchDelegate({required this.onSearch});
+  final ValueChanged<String> onSearch;
+  @override
+  List<Widget>? buildActions(BuildContext context) => [
+    IconButton(onPressed: () { query = ''; onSearch(''); }, icon: const Icon(Icons.clear)),
+  ];
+  @override
+  Widget? buildLeading(BuildContext context) =>
+      IconButton(onPressed: () => close(context, ''), icon: const Icon(Icons.arrow_back));
+  @override
+  Widget buildResults(BuildContext context) { onSearch(query); return const SizedBox.shrink(); }
+  @override
+  Widget buildSuggestions(BuildContext context) { onSearch(query); return const SizedBox.shrink(); }
 }
 
 class _RoomShortcut extends StatelessWidget {
@@ -316,6 +416,7 @@ class _LiveRoomPage extends StatefulWidget {
 class _LiveRoomPageState extends State<_LiveRoomPage> {
   bool microphoneOn = false;
   bool leaving = false;
+  bool minimized = false;
   int micRewardSeconds = 0;
   bool micRewardClaimed = false;
   Timer? micRewardHeartbeat;
@@ -449,6 +550,20 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
     }
   }
 
+  Future<void> _powerAction(String action) async {
+    if (action == 'minimize') {
+      setState(() => minimized = true);
+    } else if (action == 'share') {
+      await Clipboard.setData(ClipboardData(
+        text: 'انضم إلى غرفة ${widget.title} على LAVORA\\nرمز الغرفة: ${widget.roomId}',
+      ));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('تم نسخ دعوة الغرفة. أرسلها لأصدقائك.')));
+    } else if (action == 'exit') {
+      await leave();
+    }
+  }
+
   Future<void> leave() async {
     if (leaving) return;
     setState(() => leaving = true);
@@ -561,7 +676,21 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: Text(widget.title),
+      title: Text(minimized ? 'LAVORA • الغرفة مصغّرة' : widget.title),
+      leading: IconButton(
+        tooltip: 'قائمة الغرفة', icon: const Icon(Icons.power_settings_new),
+        onPressed: () async {
+          final action = await showMenu<String>(
+            context: context, position: const RelativeRect.fromLTRB(0, 80, 12, 0),
+            items: const [
+              PopupMenuItem(value: 'minimize', child: ListTile(dense: true, leading: Icon(Icons.remove), title: Text('تصغير الغرفة'))),
+              PopupMenuItem(value: 'share', child: ListTile(dense: true, leading: Icon(Icons.share), title: Text('مشاركة الغرفة'))),
+              PopupMenuItem(value: 'exit', child: ListTile(dense: true, leading: Icon(Icons.logout), title: Text('خروج'))),
+            ],
+          );
+          if (action != null) await _powerAction(action);
+        },
+      ),
       actions: [
         if (!widget.isHost)
           IconButton(
@@ -571,7 +700,18 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
           ),
       ],
     ),
-    body: Center(child: Padding(padding: const EdgeInsets.all(24),
+    body: minimized
+      ? Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const Icon(Icons.graphic_eq, size: 44, color: Colors.amber),
+          const SizedBox(height: 8),
+          Text('الغرفة مستمرة في الخلفية: ${widget.title}'),
+          const SizedBox(height: 10),
+          FilledButton.icon(
+            onPressed: () => setState(() => minimized = false),
+            icon: const Icon(Icons.open_in_full), label: const Text('العودة إلى الغرفة')),
+          TextButton(onPressed: leaving ? null : leave, child: const Text('إنهاء الاتصال')),
+        ]))
+      : Center(child: Padding(padding: const EdgeInsets.all(24),
       child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
         const Icon(Icons.graphic_eq, size: 88, color: Colors.amber), const SizedBox(height: 18),
         if (widget.isHost) ...[_hostDailyMicTask(), const SizedBox(height: 12)],
