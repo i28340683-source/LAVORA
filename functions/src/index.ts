@@ -362,6 +362,8 @@ export const updateRoomSettings = onCall(async (request) => {
   const moderatorUid = String(request.data?.moderatorUid ?? "").trim();
   const imageUrl = String(request.data?.imageUrl ?? "").trim();
   const popularImageUrl = String(request.data?.popularImageUrl ?? "").trim();
+  const allowEntranceEffects = request.data?.allowEntranceEffects !== false;
+  const allowGiftEffects = request.data?.allowGiftEffects !== false;
   if (!roomId || roomId.length > 128 || title.length < 2 || title.length > 60 ||
       !Number.isInteger(level) || level < 1 || level > 100 ||
       moderatorUid.length > 128 ||
@@ -392,6 +394,8 @@ export const updateRoomSettings = onCall(async (request) => {
     const updates: Record<string, unknown> = {
       title,
       roomLevel: level,
+      allowEntranceEffects,
+      allowGiftEffects,
       updatedAt: FieldValue.serverTimestamp()
     };
     if (moderatorUid) updates.moderatorUid = moderatorUid;
@@ -407,6 +411,7 @@ export const updateRoomSettings = onCall(async (request) => {
       action: "room_settings_updated", actorUid, roomId, title,
       roomLevel: level, moderatorUid: moderatorUid || null,
       backgroundChanged: !!imageUrl, popularImageChanged: !!popularImageUrl,
+      allowEntranceEffects, allowGiftEffects,
       createdAt: FieldValue.serverTimestamp()
     });
   });

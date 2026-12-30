@@ -344,8 +344,8 @@ class _ProfilePageState extends State<ProfilePage> {
               const SizedBox(height: 8),
               Card(child: ListTile(
                 leading: const Icon(Icons.apartment, color: Color(0xFFE7BD62)),
-                title: const Text('الوكالات', style: TextStyle(fontWeight: FontWeight.bold)),
-                subtitle: const Text('وكالتي أو البحث عن وكالة والتقديم كمضيف'),
+                title: const Text('وكالتي', style: TextStyle(fontWeight: FontWeight.bold)),
+                subtitle: const Text('عرض وكالتي أو البحث عن وكالة والتقديم كمضيف'),
                 trailing: const Icon(Icons.chevron_left),
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => const AgenciesPage()),
