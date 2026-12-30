@@ -222,7 +222,7 @@ class _RoomsPageState extends State<RoomsPage> {
     ),
     floatingActionButton: FloatingActionButton.extended(
       backgroundColor: const Color(0xFFE7BD62),
-      foregroundColor: const Color(0xFF321720),
+      foregroundColor: const Color(0xFF082C28),
       onPressed: creating ? null : createRoom,
       icon: const Icon(Icons.add),
       label: Text(creating ? 'يرجى الانتظار' : 'إنشاء غرفة'),
@@ -266,14 +266,14 @@ class _RoomsPageState extends State<RoomsPage> {
                 border: Border.all(color: const Color(0xFFFFD987), width: 1.2),
                 gradient: const LinearGradient(
                   begin: Alignment.topRight, end: Alignment.bottomLeft,
-                  colors: [Color(0xFF8B5527), Color(0xFF54202F), Color(0xFF2B111A)],
+                  colors: [Color(0xFF9A6A23), Color(0xFF3B155C), Color(0xFF061D1B)],
                 ),
               ),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 const Row(children: [
-                  Icon(Icons.stars_rounded, color: Color(0xFFFFE3A3), size: 26),
+                  Icon(Icons.stars_rounded, color: Color(0xFFFFE7A8), size: 26),
                   SizedBox(width: 8),
-                  Text('LAVORA • WEEKLY STAR', style: TextStyle(color: Color(0xFFFFE3A3),
+                  Text('LAVORA • WEEKLY STAR', style: TextStyle(color: Color(0xFFFFE7A8),
                     fontWeight: FontWeight.w900, letterSpacing: 1.1, fontSize: 14)),
                 ]),
                 const SizedBox(height: 17),
@@ -285,7 +285,7 @@ class _RoomsPageState extends State<RoomsPage> {
                 const SizedBox(height: 17),
                 FilledButton(
                   style: FilledButton.styleFrom(backgroundColor: const Color(0xFFFFD987),
-                    foregroundColor: const Color(0xFF381923)),
+                    foregroundColor: const Color(0xFF0C3F37)),
                   onPressed: () => message('سيتم عرض الفعاليات عند تفعيل نظامها.'),
                   child: const Text('اكتشف الفعالية'),
                 ),
@@ -357,13 +357,13 @@ class _RoomsPageState extends State<RoomsPage> {
                             Positioned(top: 10, left: 10,
                               child: Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                                 decoration: BoxDecoration(color: const Color(0xFFE7BD62), borderRadius: BorderRadius.circular(18)),
-                                child: const Text('شائعة', style: TextStyle(color: Color(0xFF321720), fontWeight: FontWeight.w900, fontSize: 11)))),
+                                child: const Text('شائعة', style: TextStyle(color: Color(0xFF082C28), fontWeight: FontWeight.w900, fontSize: 11)))),
                           Positioned(top: 10, right: 10,
                             child: Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                               decoration: BoxDecoration(color: const Color(0xFFE7BD62),
                                 borderRadius: BorderRadius.circular(20)),
                               child: Text(count is num ? '$count شخص' : 'مباشر',
-                                style: const TextStyle(color: Color(0xFF321720), fontWeight: FontWeight.bold))),
+                                style: const TextStyle(color: Color(0xFF082C28), fontWeight: FontWeight.bold))),
                           ),
                           Positioned(bottom: 10, right: 12,
                             child: Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
@@ -375,7 +375,7 @@ class _RoomsPageState extends State<RoomsPage> {
                       ),
                       Padding(padding: const EdgeInsets.fromLTRB(14, 11, 14, 13),
                         child: Row(children: [
-                          CircleAvatar(radius: 17, backgroundColor: const Color(0xFF5A2637),
+                          CircleAvatar(radius: 17, backgroundColor: const Color(0xFF4A237A),
                             backgroundImage: hostPhotoUrl.isNotEmpty
                                 ? CachedNetworkImageProvider(hostPhotoUrl, maxWidth: 96, maxHeight: 96)
                                 : null,
@@ -384,7 +384,7 @@ class _RoomsPageState extends State<RoomsPage> {
                           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                             Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
                             const SizedBox(height: 3),
-                            Text('المضيف: $hostName', style: const TextStyle(fontSize: 12, color: Color(0xFFD9C5A4))),
+                            Text('المضيف: $hostName', style: const TextStyle(fontSize: 12, color: Color(0xFFF1D58A))),
                           ])),
                           if (hostUid != FirebaseAuth.instance.currentUser?.uid)
                             IconButton(
@@ -418,11 +418,11 @@ class _RoomTab extends StatelessWidget {
     child: Container(
       padding: const EdgeInsets.symmetric(vertical: 12),
       decoration: BoxDecoration(
-        color: selected ? const Color(0xFFE7BD62) : const Color(0xFF4A2933),
+        color: selected ? const Color(0xFFE7BD62) : const Color(0xFF0B443B),
         borderRadius: BorderRadius.circular(18)),
       alignment: Alignment.center,
       child: Text(label, style: TextStyle(
-        color: selected ? const Color(0xFF321720) : const Color(0xFFFFEBD0),
+        color: selected ? const Color(0xFF082C28) : const Color(0xFFFFEBD0),
         fontWeight: FontWeight.w900)),
     ),
   ));
@@ -435,12 +435,12 @@ class _RoomShortcut extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 5),
-    decoration: BoxDecoration(color: const Color(0xFFFFF1D9),
+    decoration: BoxDecoration(color: const Color(0xFF0C5147),
       borderRadius: BorderRadius.circular(17)),
     child: Column(children: [
-      Icon(icon, color: const Color(0xFF7A3B3B), size: 23),
+      Icon(icon, color: const Color(0xFFF0C65B), size: 23),
       const SizedBox(height: 6),
-      Text(title, style: const TextStyle(color: Color(0xFF45202A),
+      Text(title, style: const TextStyle(color: Color(0xFFFFF4DC),
         fontSize: 11, fontWeight: FontWeight.w800)),
     ]),
   );
@@ -452,7 +452,7 @@ class _RoomArtwork extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     decoration: const BoxDecoration(gradient: LinearGradient(
       begin: Alignment.topRight, end: Alignment.bottomLeft,
-      colors: [Color(0xFF75432D), Color(0xFF411B2A), Color(0xFF211018)],
+      colors: [Color(0xFF6A3A87), Color(0xFF24102F), Color(0xFF080D12)],
     )),
     child: const Center(child: Icon(Icons.graphic_eq, size: 46, color: Color(0xFFE7BD62))),
   );
@@ -761,7 +761,7 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
     ),
     body: Container(
       decoration: BoxDecoration(
-        color: const Color(0xFF211018),
+        color: const Color(0xFF080D12),
         image: widget.imageUrl.isNotEmpty ? DecorationImage(
           image: CachedNetworkImageProvider(widget.imageUrl, maxWidth: 960, maxHeight: 960), fit: BoxFit.cover,
           colorFilter: ColorFilter.mode(Colors.black.withOpacity(.48), BlendMode.darken),
@@ -827,12 +827,12 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
                           Container(
                             padding: const EdgeInsets.all(3),
                             decoration: BoxDecoration(shape: BoxShape.circle,
-                              border: Border.all(color: occupied ? const Color(0xFFE7BD62) : const Color(0xFF75515A))),
+                              border: Border.all(color: occupied ? const Color(0xFFE7BD62) : const Color(0xFF72547E))),
                             child: CircleAvatar(
                               radius: 22,
-                              backgroundColor: occupied ? const Color(0xFF5A2637) : const Color(0xFF321D24),
+                              backgroundColor: occupied ? const Color(0xFF4A237A) : const Color(0xFF102B2A),
                               child: Icon(occupied ? Icons.mic : Icons.mic_none,
-                                color: occupied ? const Color(0xFFFFD987) : const Color(0xFFB99DA3), size: 20),
+                                color: occupied ? const Color(0xFFFFD987) : const Color(0xFFCDBDD4), size: 20),
                             ),
                           ),
                           const SizedBox(height: 5),
