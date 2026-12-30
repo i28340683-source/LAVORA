@@ -71,7 +71,7 @@ class _RoomsPageState extends State<RoomsPage> {
 
   Future<void> createRoom() async {
     final controller = TextEditingController();
-    var micCapacity = 12;
+    var micCapacity = 20;
     XFile? backgroundImage;
     final settings = await showDialog<Map<String, dynamic>>(
       context: context,
@@ -788,7 +788,7 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
           stream: FirebaseFirestore.instance.collection('rooms').doc(widget.roomId).snapshots(),
           builder: (context, snapshot) {
             final data = snapshot.data?.data();
-            final micCapacity = ((data?['micCapacity'] as num?) ?? 12).toInt().clamp(1, 60).toInt();
+            final micCapacity = ((data?['micCapacity'] as num?) ?? 20).toInt().clamp(1, 60).toInt();
             final speakers = (data?['speakers'] as List? ?? [])
                 .map((e) => e.toString()).take(micCapacity).toList();
             return Card(
@@ -806,12 +806,12 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
                       ),
                   ]),
                   GridView.count(
-                    crossAxisCount: 4,
+                    crossAxisCount: 5,
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
-                    mainAxisSpacing: 10,
-                    crossAxisSpacing: 8,
-                    childAspectRatio: .82,
+                    mainAxisSpacing: 6,
+                    crossAxisSpacing: 5,
+                    childAspectRatio: .94,
                     children: List.generate(micCapacity, (index) {
                       final occupied = index < speakers.length;
                       final uid = occupied ? speakers[index] : null;
@@ -825,20 +825,20 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
                           : null,
                         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                           Container(
-                            padding: const EdgeInsets.all(3),
+                            padding: const EdgeInsets.all(2),
                             decoration: BoxDecoration(shape: BoxShape.circle,
                               border: Border.all(color: occupied ? const Color(0xFFE7BD62) : const Color(0xFF72547E))),
                             child: CircleAvatar(
-                              radius: 22,
+                              radius: 15,
                               backgroundColor: occupied ? const Color(0xFF4A237A) : const Color(0xFF102B2A),
                               child: Icon(occupied ? Icons.mic : Icons.mic_none,
-                                color: occupied ? const Color(0xFFFFD987) : const Color(0xFFCDBDD4), size: 20),
+                                color: occupied ? const Color(0xFFFFD987) : const Color(0xFFCDBDD4), size: 15),
                             ),
                           ),
-                          const SizedBox(height: 5),
+                          const SizedBox(height: 3),
                           Text(occupied ? (isMe ? 'أنت' : 'متحدث') : 'مقعد ${index + 1}',
                             maxLines: 1, overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 10, color: Color(0xFFFFEBD0))),
+                            style: const TextStyle(fontSize: 9, color: Color(0xFFFFEBD0))),
                         ]),
                       );
                     }),
