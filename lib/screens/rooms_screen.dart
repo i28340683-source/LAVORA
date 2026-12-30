@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:image_picker/image_picker.dart';
@@ -229,7 +230,7 @@ class _RoomsPageState extends State<RoomsPage> {
     body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
       stream: FirebaseFirestore.instance.collection('rooms')
           .where('status', isEqualTo: 'open')
-          .limit(50)
+          .limit(20)
           .snapshots(),
       builder: (context, snapshot) {
         final rooms = snapshot.data?.docs ?? [];
@@ -342,8 +343,14 @@ class _RoomsPageState extends State<RoomsPage> {
                       SizedBox(height: 112, width: double.infinity,
                         child: Stack(fit: StackFit.expand, children: [
                           if (imageUrl.isNotEmpty)
-                            Image.network(imageUrl, fit: BoxFit.cover,
-                              errorBuilder: (_, __, ___) => const _RoomArtwork())
+                            CachedNetworkImage(
+                              imageUrl: imageUrl,
+                              fit: BoxFit.cover,
+                              memCacheWidth: 480,
+                              maxWidthDiskCache: 640,
+                              placeholder: (_, __) => const _RoomArtwork(),
+                              errorWidget: (_, __, ___) => const _RoomArtwork(),
+                            )
                           else
                             const _RoomArtwork(),
                           if (isPopular)
@@ -369,7 +376,9 @@ class _RoomsPageState extends State<RoomsPage> {
                       Padding(padding: const EdgeInsets.fromLTRB(14, 11, 14, 13),
                         child: Row(children: [
                           CircleAvatar(radius: 17, backgroundColor: const Color(0xFF5A2637),
-                            backgroundImage: hostPhotoUrl.isNotEmpty ? NetworkImage(hostPhotoUrl) : null,
+                            backgroundImage: hostPhotoUrl.isNotEmpty
+                                ? CachedNetworkImageProvider(hostPhotoUrl, maxWidth: 96, maxHeight: 96)
+                                : null,
                             child: hostPhotoUrl.isEmpty ? const Icon(Icons.person, color: Color(0xFFE7BD62), size: 19) : null),
                           const SizedBox(width: 9),
                           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -754,7 +763,7 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
       decoration: BoxDecoration(
         color: const Color(0xFF211018),
         image: widget.imageUrl.isNotEmpty ? DecorationImage(
-          image: NetworkImage(widget.imageUrl), fit: BoxFit.cover,
+          image: CachedNetworkImageProvider(widget.imageUrl, maxWidth: 960, maxHeight: 960), fit: BoxFit.cover,
           colorFilter: ColorFilter.mode(Colors.black.withOpacity(.48), BlendMode.darken),
         ) : null,
       ),
