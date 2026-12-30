@@ -480,11 +480,119 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
   bool micRewardClaimed = false;
   Timer? micRewardHeartbeat;
   bool micRewardSessionStarted = false;
-
+  late String displayTitle;
   @override
   void initState() {
     super.initState();
+    displayTitle = widget.title;
     if (widget.isHost) _refreshMicRewardStatus();
+  }
+
+  Future<void> _openRoomSettings() async {
+    if (!widget.isHost) return;
+    final nameController = TextEditingController(text: displayTitle);
+    final moderatorController = TextEditingController();
+    var roomLevel = 1;
+    try {
+      final current = await FirebaseFirestore.instance.collection('rooms').doc(widget.roomId).get();
+      final data = current.data() ?? {};
+      moderatorController.text = (data['moderatorUid'] ?? '').toString();
+      roomLevel = ((data['roomLevel'] as num?) ?? 1).toInt().clamp(1, 100);
+    } catch (_) {}
+    if (!mounted) { nameController.dispose(); moderatorController.dispose(); return; }
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => Dialog(
+          backgroundColor: Colors.transparent,
+          insetPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 24),
+          child: Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(26),
+              border: Border.all(color: const Color(0xFFFFD987), width: 1.4),
+              gradient: const LinearGradient(
+                begin: Alignment.topRight, end: Alignment.bottomLeft,
+                colors: [Color(0xFF3D1C58), Color(0xFF102F2D), Color(0xFF080D12)],
+              ),
+              boxShadow: [BoxShadow(color: const Color(0xFFE7BD62).withOpacity(.22), blurRadius: 24)],
+            ),
+            child: SingleChildScrollView(child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Icon(Icons.auto_awesome, color: Color(0xFFFFD987), size: 34),
+                const SizedBox(height: 8),
+                const Text('إعدادات غرفة LAVORA', textAlign: TextAlign.center,
+                  style: TextStyle(color: Color(0xFFFFE7A8), fontSize: 19, fontWeight: FontWeight.w900)),
+                const SizedBox(height: 5),
+                const Text('لوحة خاصة بمالك الغرفة', textAlign: TextAlign.center,
+                  style: TextStyle(color: Colors.white70, fontSize: 12)),
+                const SizedBox(height: 18),
+                TextField(controller: nameController, maxLength: 60,
+                  style: const TextStyle(color: Colors.white),
+                  decoration: const InputDecoration(
+                    labelText: 'اسم الغرفة', labelStyle: TextStyle(color: Color(0xFFFFD987)),
+                    prefixIcon: Icon(Icons.edit, color: Color(0xFFFFD987)),
+                    enabledBorder: OutlineInputBorder(borderSide: BorderSide(color: Color(0x66FFD987))),
+                    focusedBorder: OutlineInputBorder(borderSide: BorderSide(color: Color(0xFFFFD987))),
+                  )),
+                const SizedBox(height: 10),
+                TextField(controller: moderatorController,
+                  style: const TextStyle(color: Colors.white),
+                  decoration: const InputDecoration(
+                    labelText: 'UID مشرف الغرفة (اتركه فارغاً لإزالته)',
+                    labelStyle: TextStyle(color: Color(0xFFFFD987)),
+                    prefixIcon: Icon(Icons.shield_outlined, color: Color(0xFFFFD987)),
+                    enabledBorder: OutlineInputBorder(borderSide: BorderSide(color: Color(0x66FFD987))),
+                    focusedBorder: OutlineInputBorder(borderSide: BorderSide(color: Color(0xFFFFD987))),
+                  )),
+                const SizedBox(height: 12),
+                Row(children: [
+                  const Expanded(child: Text('مستوى الغرفة', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold))),
+                  IconButton(onPressed: roomLevel > 1 ? () => setDialogState(() => roomLevel--) : null,
+                    icon: const Icon(Icons.remove_circle_outline, color: Color(0xFFFFD987))),
+                  Text('$roomLevel', style: const TextStyle(color: Color(0xFFFFE7A8), fontWeight: FontWeight.w900, fontSize: 18)),
+                  IconButton(onPressed: roomLevel < 100 ? () => setDialogState(() => roomLevel++) : null,
+                    icon: const Icon(Icons.add_circle_outline, color: Color(0xFFFFD987))),
+                ]),
+                const SizedBox(height: 16),
+                FilledButton.icon(
+                  style: FilledButton.styleFrom(backgroundColor: const Color(0xFFE7BD62), foregroundColor: const Color(0xFF082C28)),
+                  onPressed: () => Navigator.pop(dialogContext, true),
+                  icon: const Icon(Icons.save), label: const Text('حفظ الإعدادات'),
+                ),
+                TextButton(onPressed: () => Navigator.pop(dialogContext, false),
+                  child: const Text('إلغاء', style: TextStyle(color: Colors.white70))),
+              ],
+            )),
+          ),
+        ),
+      ),
+    );
+    if (saved == true) {
+      final name = nameController.text.trim();
+      if (name.length < 2) {
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('اسم الغرفة يجب أن يكون حرفين على الأقل.')));
+      } else {
+        try {
+          await FirebaseFunctions.instance.httpsCallable('updateRoomSettings').call({
+            'roomId': widget.roomId,
+            'title': name,
+            'roomLevel': roomLevel,
+            'moderatorUid': moderatorController.text.trim(),
+          });
+          if (mounted) setState(() => displayTitle = name);
+          if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم حفظ إعدادات الغرفة.')));
+        } on FirebaseFunctionsException catch (e) {
+          if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message ?? 'تعذر حفظ الإعدادات.')));
+        } catch (_) {
+          if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذر الاتصال بالخادم.')));
+        }
+      }
+    }
+    nameController.dispose();
+    moderatorController.dispose();
   }
 
   Future<void> _refreshMicRewardStatus() async {
@@ -735,7 +843,7 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: Text(minimized ? 'LAVORA • الغرفة مصغّرة' : widget.title),
+      title: Text(minimized ? 'LAVORA • الغرفة مصغّرة' : displayTitle),
       leading: IconButton(
         tooltip: 'قائمة الغرفة', icon: const Icon(Icons.power_settings_new),
         onPressed: () async {
@@ -771,7 +879,7 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
       ? Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
           const Icon(Icons.graphic_eq, size: 44, color: Colors.amber),
           const SizedBox(height: 8),
-          Text('الغرفة مستمرة في الخلفية: ${widget.title}'),
+          Text('الغرفة مستمرة في الخلفية: ${displayTitle}'),
           const SizedBox(height: 10),
           FilledButton.icon(
             onPressed: () => setState(() => minimized = false),
@@ -781,7 +889,27 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
       : ListView(padding: const EdgeInsets.all(24), children: [
         const Icon(Icons.graphic_eq, size: 88, color: Colors.amber), const SizedBox(height: 18),
         if (widget.isHost) ...[_hostDailyMicTask(), const SizedBox(height: 12)],
-        Text(widget.title, style: Theme.of(context).textTheme.headlineSmall),
+        Text(displayTitle, style: Theme.of(context).textTheme.headlineSmall),
+        if (widget.isHost)
+          Align(alignment: Alignment.centerRight, child: InkWell(
+            borderRadius: BorderRadius.circular(20),
+            onTap: _openRoomSettings,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: const Color(0xFFFFD987)),
+                gradient: const LinearGradient(colors: [Color(0xFFE7BD62), Color(0xFF7B4A9D)]),
+                boxShadow: [BoxShadow(color: const Color(0xFFFFD987).withOpacity(.25), blurRadius: 12)],
+              ),
+              child: const Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(Icons.stars_rounded, size: 16, color: Color(0xFF10231F)),
+                SizedBox(width: 6),
+                Text('شائعة • إعدادات المالك', style: TextStyle(color: Color(0xFF10231F), fontWeight: FontWeight.w900, fontSize: 11)),
+              ]),
+            ),
+          )),
+
         const SizedBox(height: 8), Text(widget.isHost ? 'أنت مضيف الغرفة' : 'أنت مستمع في الغرفة'),
         const SizedBox(height: 16),
         StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
