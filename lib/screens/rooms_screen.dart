@@ -481,17 +481,50 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
   Timer? micRewardHeartbeat;
   bool micRewardSessionStarted = false;
   late String displayTitle;
+  late String roomBackgroundUrl;
+  String popularImageUrl = '';
   @override
   void initState() {
     super.initState();
     displayTitle = widget.title;
-    if (widget.isHost) _refreshMicRewardStatus();
+    roomBackgroundUrl = widget.imageUrl;
+    if (widget.isHost) {
+      _refreshMicRewardStatus();
+      _loadPopularImage();
+    }
+  }
+
+  Future<void> _loadPopularImage() async {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) return;
+    try {
+      final snap = await FirebaseFirestore.instance.collection('users').doc(uid).get();
+      final url = (snap.data()?['popularImageUrl'] ?? '').toString();
+      if (mounted) setState(() => popularImageUrl = url);
+    } catch (_) {}
+  }
+
+  Future<String> _uploadRoomAsset(XFile image, String folder) async {
+    final bytes = await image.readAsBytes();
+    if (bytes.isEmpty || bytes.length > 8 * 1024 * 1024) {
+      throw StateError('حجم الصورة يجب ألا يتجاوز 8 ميغابايت.');
+    }
+    final extension = image.name.toLowerCase().split('.').last;
+    final contentType = extension == 'png' ? 'image/png' : extension == 'webp' ? 'image/webp' : 'image/jpeg';
+    final fileExtension = contentType == 'image/png' ? 'png' : contentType == 'image/webp' ? 'webp' : 'jpg';
+    final uid = FirebaseAuth.instance.currentUser!.uid;
+    final reference = FirebaseStorage.instance.ref()
+        .child('$folder/$uid/\u0024{const Uuid().v4()}.$fileExtension');
+    await reference.putData(bytes, SettableMetadata(contentType: contentType));
+    return reference.getDownloadURL();
   }
 
   Future<void> _openRoomSettings() async {
     if (!widget.isHost) return;
     final nameController = TextEditingController(text: displayTitle);
     final moderatorController = TextEditingController();
+    XFile? selectedBackground;
+    XFile? selectedPopularImage;
     var roomLevel = 1;
     try {
       final current = await FirebaseFirestore.instance.collection('rooms').doc(widget.roomId).get();
@@ -505,9 +538,9 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, setDialogState) => Dialog(
           backgroundColor: Colors.transparent,
-          insetPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 24),
+          insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
           child: Container(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(26),
               border: Border.all(color: const Color(0xFFFFD987), width: 1.4),
@@ -526,7 +559,7 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
                 const Text('إعدادات غرفة LAVORA', textAlign: TextAlign.center,
                   style: TextStyle(color: Color(0xFFFFE7A8), fontSize: 19, fontWeight: FontWeight.w900)),
                 const SizedBox(height: 5),
-                const Text('لوحة خاصة بمالك الغرفة', textAlign: TextAlign.center,
+                const Text('لوحة خاصة بمالك الغرفة — لا تظهر للمستمعين', textAlign: TextAlign.center,
                   style: TextStyle(color: Colors.white70, fontSize: 12)),
                 const SizedBox(height: 18),
                 TextField(controller: nameController, maxLength: 60,
@@ -538,10 +571,30 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
                     focusedBorder: OutlineInputBorder(borderSide: BorderSide(color: Color(0xFFFFD987))),
                   )),
                 const SizedBox(height: 10),
+                _roomImagePickerTile(
+                  icon: Icons.wallpaper_rounded,
+                  title: 'خلفية الغرفة',
+                  subtitle: selectedBackground == null ? 'اختيار أو تغيير صورة خلفية الروم' : 'تم اختيار خلفية جديدة',
+                  onTap: () async {
+                    final image = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 82, maxWidth: 1400);
+                    if (image != null) setDialogState(() => selectedBackground = image);
+                  },
+                ),
+                const SizedBox(height: 9),
+                _roomImagePickerTile(
+                  icon: Icons.stars_rounded,
+                  title: 'صورة الشائعة',
+                  subtitle: selectedPopularImage == null ? 'إضافة أو تغيير صورة الشائعة بجانب اسمك' : 'تم اختيار صورة الشائعة',
+                  onTap: () async {
+                    final image = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 82, maxWidth: 900);
+                    if (image != null) setDialogState(() => selectedPopularImage = image);
+                  },
+                ),
+                const SizedBox(height: 12),
                 TextField(controller: moderatorController,
                   style: const TextStyle(color: Colors.white),
                   decoration: const InputDecoration(
-                    labelText: 'UID مشرف الغرفة (اتركه فارغاً لإزالته)',
+                    labelText: 'UID مشرف الغرفة (فارغ لإزالته)',
                     labelStyle: TextStyle(color: Color(0xFFFFD987)),
                     prefixIcon: Icon(Icons.shield_outlined, color: Color(0xFFFFD987)),
                     enabledBorder: OutlineInputBorder(borderSide: BorderSide(color: Color(0x66FFD987))),
@@ -576,23 +629,62 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
         if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('اسم الغرفة يجب أن يكون حرفين على الأقل.')));
       } else {
         try {
+          String? newBackgroundUrl;
+          String? newPopularUrl;
+          if (selectedBackground != null) {
+            newBackgroundUrl = await _uploadRoomAsset(selectedBackground!, 'room-backgrounds');
+          }
+          if (selectedPopularImage != null) {
+            newPopularUrl = await _uploadRoomAsset(selectedPopularImage!, 'users-popular');
+          }
           await FirebaseFunctions.instance.httpsCallable('updateRoomSettings').call({
             'roomId': widget.roomId,
             'title': name,
             'roomLevel': roomLevel,
             'moderatorUid': moderatorController.text.trim(),
+            if (newBackgroundUrl != null) 'imageUrl': newBackgroundUrl,
+            if (newPopularUrl != null) 'popularImageUrl': newPopularUrl,
           });
-          if (mounted) setState(() => displayTitle = name);
-          if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم حفظ إعدادات الغرفة.')));
+          if (mounted) setState(() {
+            displayTitle = name;
+            if (newBackgroundUrl != null) roomBackgroundUrl = newBackgroundUrl;
+            if (newPopularUrl != null) popularImageUrl = newPopularUrl;
+          });
+          if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تم حفظ الاسم والخلفيات وإعدادات الغرفة.')));
         } on FirebaseFunctionsException catch (e) {
           if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message ?? 'تعذر حفظ الإعدادات.')));
-        } catch (_) {
-          if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('تعذر الاتصال بالخادم.')));
+        } catch (e) {
+          if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('تعذر حفظ الصور أو الإعدادات: $e')));
         }
       }
     }
     nameController.dispose();
     moderatorController.dispose();
+  }
+
+  Widget _roomImagePickerTile({required IconData icon, required String title, required String subtitle, required VoidCallback onTap}) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(15),
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(15),
+          color: Colors.white.withOpacity(.06),
+          border: Border.all(color: const Color(0x88FFD987)),
+        ),
+        child: Row(children: [
+          Icon(icon, color: const Color(0xFFFFD987), size: 25),
+          const SizedBox(width: 10),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title, style: const TextStyle(color: Color(0xFFFFE7A8), fontWeight: FontWeight.bold)),
+            const SizedBox(height: 3),
+            Text(subtitle, style: const TextStyle(color: Colors.white70, fontSize: 11)),
+          ])),
+          const Icon(Icons.add_photo_alternate_outlined, color: Color(0xFFFFD987)),
+        ]),
+      ),
+    );
   }
 
   Future<void> _refreshMicRewardStatus() async {
@@ -870,8 +962,8 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
     body: Container(
       decoration: BoxDecoration(
         color: const Color(0xFF080D12),
-        image: widget.imageUrl.isNotEmpty ? DecorationImage(
-          image: CachedNetworkImageProvider(widget.imageUrl, maxWidth: 960, maxHeight: 960), fit: BoxFit.cover,
+        image: roomBackgroundUrl.isNotEmpty ? DecorationImage(
+          image: CachedNetworkImageProvider(roomBackgroundUrl, maxWidth: 960, maxHeight: 960), fit: BoxFit.cover,
           colorFilter: ColorFilter.mode(Colors.black.withOpacity(.48), BlendMode.darken),
         ) : null,
       ),
@@ -891,21 +983,31 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
         if (widget.isHost) ...[_hostDailyMicTask(), const SizedBox(height: 12)],
         Text(displayTitle, style: Theme.of(context).textTheme.headlineSmall),
         if (widget.isHost)
-          Align(alignment: Alignment.centerRight, child: InkWell(
-            borderRadius: BorderRadius.circular(20),
-            onTap: _openRoomSettings,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: const Color(0xFFFFD987)),
-                gradient: const LinearGradient(colors: [Color(0xFFE7BD62), Color(0xFF7B4A9D)]),
-                boxShadow: [BoxShadow(color: const Color(0xFFFFD987).withOpacity(.25), blurRadius: 12)],
-              ),
-              child: const Row(mainAxisSize: MainAxisSize.min, children: [
-                Icon(Icons.stars_rounded, size: 16, color: Color(0xFF10231F)),
-                SizedBox(width: 6),
-                Text('شائعة • إعدادات المالك', style: TextStyle(color: Color(0xFF10231F), fontWeight: FontWeight.w900, fontSize: 11)),
+          Align(alignment: Alignment.centerRight, child: Tooltip(
+            message: 'صورة الشائعة وإعدادات الغرفة',
+            child: InkWell(
+              onTap: _openRoomSettings,
+              customBorder: const CircleBorder(),
+              child: Stack(clipBehavior: Clip.none, children: [
+                Container(
+                  padding: const EdgeInsets.all(2),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(color: const Color(0xFFFFD987), width: 2),
+                    boxShadow: [BoxShadow(color: const Color(0xFFFFD987).withOpacity(.25), blurRadius: 12)],
+                  ),
+                  child: CircleAvatar(
+                    radius: 19,
+                    backgroundColor: const Color(0xFF4A237A),
+                    backgroundImage: popularImageUrl.isNotEmpty ? CachedNetworkImageProvider(popularImageUrl, maxWidth: 120, maxHeight: 120) : null,
+                    child: popularImageUrl.isEmpty ? const Icon(Icons.stars_rounded, color: Color(0xFFFFD987), size: 22) : null,
+                  ),
+                ),
+                Positioned(bottom: -2, right: -3, child: Container(
+                  padding: const EdgeInsets.all(3),
+                  decoration: const BoxDecoration(color: Color(0xFFE7BD62), shape: BoxShape.circle),
+                  child: const Icon(Icons.settings, size: 10, color: Color(0xFF10231F)),
+                )),
               ]),
             ),
           )),
