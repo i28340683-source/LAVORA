@@ -1,33 +1,33 @@
 {
   "project_info": {
-    "project_number": "1008627207969",
-    "project_id": "circular-byway-34flp",
-    "storage_bucket": "circular-byway-34flp.firebasestorage.app"
+    "project_number": "704382458111",
+    "project_id": "lavora-2b4b8",
+    "storage_bucket": "lavora-2b4b8.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:1008627207969:android:c766270d5f0f904482b860",
+        "mobilesdk_app_id": "1:704382458111:android:7a38197b31a35fdbec14ca",
         "android_client_info": {
           "package_name": "com.lavora.lavora"
         }
       },
       "oauth_client": [
         {
-          "client_id": "1008627207969-ulrina2ai75lgrdfm1jjsk74143j9g6i.apps.googleusercontent.com",
+          "client_id": "704382458111-mdu7412e07oiabpe2tocceotsb7hth0l.apps.googleusercontent.com",
           "client_type": 3
         }
       ],
       "api_key": [
         {
-          "current_key": "AIzaSyABE-rpBleR7FQK0w21kkolvQZjioLVgiM"
+          "current_key": "AIzaSyCslSJbZWaiBDDuvt6RmhqWVTXgY_M46jE"
         }
       ],
       "services": {
         "appinvite_service": {
           "other_platform_oauth_client": [
             {
-              "client_id": "1008627207969-ulrina2ai75lgrdfm1jjsk74143j9g6i.apps.googleusercontent.com",
+              "client_id": "704382458111-mdu7412e07oiabpe2tocceotsb7hth0l.apps.googleusercontent.com",
               "client_type": 3
             }
           ]
