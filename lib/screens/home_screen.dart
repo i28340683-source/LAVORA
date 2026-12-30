@@ -5,10 +5,10 @@ import 'rooms_screen.dart';
 import 'wallet_screen.dart';
 import 'more_screen.dart';
 
-const _lavoraBg = Color(0xFFE5F5EF);
-const _lavoraGold = Color(0xFFD6A83F);
-const _lavoraMuted = Color(0xFF28594F);
-const _lavoraBar = Color(0xFF0D5147);
+const _lavoraBg = Color(0xFF090D12);
+const _lavoraGold = Color(0xFFE7BD62);
+const _lavoraMuted = Color(0xFFD7C7A0);
+const _lavoraBar = Color(0xFF102D28);
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -43,15 +43,15 @@ class _HomePageState extends State<HomePage> {
         scaffoldBackgroundColor: _lavoraBg,
         appBarTheme: const AppBarTheme(
           backgroundColor: _lavoraBg,
-          foregroundColor: Color(0xFF174B42),
+          foregroundColor: Color(0xFFFFE9B7),
           elevation: 0,
           centerTitle: true,
         ),
         colorScheme: Theme.of(context).colorScheme.copyWith(
           primary: _lavoraGold,
           secondary: _lavoraGold,
-          surface: const Color(0xFFF4FBF7),
-          onSurface: const Color(0xFF174B42),
+          surface: const Color(0xFF151B22),
+          onSurface: const Color(0xFFF4EBDD),
         ),
       ),
       child: Scaffold(
