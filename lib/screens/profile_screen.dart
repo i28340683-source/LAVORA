@@ -215,7 +215,7 @@ class _ProfilePageState extends State<ProfilePage> {
           final invitedCount = (data['invitedCount'] ?? 0).toString();
           final contact = (data['email'] ?? data['phoneNumber'] ?? user.email ?? 'غير متوفر').toString();
           return ListView(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.all(16),
             children: [
               Card(
                 color: const Color(0xFF173D30),
@@ -259,23 +259,23 @@ class _ProfilePageState extends State<ProfilePage> {
                         decoration: BoxDecoration(shape: BoxShape.circle,
                           border: Border.all(color: const Color(0xFFE7BD62), width: 3)),
                         child: CircleAvatar(
-                        radius: 48,
+                        radius: 40,
                         backgroundColor: const Color(0xFF392616),
                         backgroundImage: photoUrl.isNotEmpty ? NetworkImage(photoUrl) : null,
                         child: photoUrl.isEmpty
-                            ? const Icon(Icons.person, size: 52, color: Colors.white)
+                            ? const Icon(Icons.person, size: 44, color: Colors.white)
                             : null,
                       )),
                       Positioned(
                         bottom: 0,
                         right: 0,
                         child: CircleAvatar(
-                          radius: 16,
+                          radius: 13,
                           backgroundColor: const Color(0xFFE7BD62),
                           child: uploadingAvatar
                               ? const SizedBox(
-                                  width: 16,
-                                  height: 16,
+                                  width: 13,
+                                  height: 13,
                                   child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                                 )
                               : const Icon(Icons.camera_alt, size: 17, color: Color(0xFF321720)),
@@ -285,13 +285,13 @@ class _ProfilePageState extends State<ProfilePage> {
                   ),
                 ),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 10),
               Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                 InkWell(
                   onTap: pickPopularImage,
                   borderRadius: BorderRadius.circular(24),
                   child: CircleAvatar(
-                    radius: 15,
+                    radius: 12,
                     backgroundColor: const Color(0xFFE7BD62),
                     backgroundImage: popularImageUrl.isNotEmpty ? NetworkImage(popularImageUrl) : null,
                     child: popularImageUrl.isEmpty
@@ -302,7 +302,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 const SizedBox(width: 9),
                 Flexible(child: Text(displayName,
                   maxLines: 1, overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: Color(0xFFFFE8B5)))),
+                  style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: Color(0xFFFFE8B5)))),
                 IconButton(
                   tooltip: 'تغيير صورة الشائعة',
                   onPressed: uploadingAvatar ? null : pickPopularImage,
@@ -336,7 +336,7 @@ class _ProfilePageState extends State<ProfilePage> {
                     backgroundColor: Color(0xFF9A6A16), label: Text('شخصية مشهورة', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold))),
               ]),
               const SizedBox(height: 14),
-              Card(child: Padding(padding: const EdgeInsets.symmetric(vertical: 14),
+              Card(child: Padding(padding: const EdgeInsets.symmetric(vertical: 11),
                 child: Row(children: [
                   Expanded(child: _ProfileStat(label: 'المتابعة', value: followers)),
                   Expanded(child: _ProfileStat(label: 'المعجبون', value: fans)),
@@ -422,7 +422,7 @@ class _ProfileStat extends StatelessWidget {
   final String value;
   @override
   Widget build(BuildContext context) => Column(children: [
-    Text(value, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18, color: Color(0xFFE7BD62))),
+    Text(value, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: Color(0xFFE7BD62))),
     const SizedBox(height: 4),
     Text(label, style: const TextStyle(fontSize: 11, color: Color(0xFFD9C5A4))),
   ]);
