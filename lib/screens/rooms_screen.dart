@@ -514,7 +514,7 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
     final fileExtension = contentType == 'image/png' ? 'png' : contentType == 'image/webp' ? 'webp' : 'jpg';
     final uid = FirebaseAuth.instance.currentUser!.uid;
     final reference = FirebaseStorage.instance.ref()
-        .child('$folder/$uid/\u0024{const Uuid().v4()}.$fileExtension');
+        .child('$folder/$uid/${Uuid().v4()}.$fileExtension');
     await reference.putData(bytes, SettableMetadata(contentType: contentType));
     return reference.getDownloadURL();
   }
