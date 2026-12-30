@@ -935,20 +935,29 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: Text(minimized ? 'LAVORA • الغرفة مصغّرة' : displayTitle),
-      leading: IconButton(
-        tooltip: 'قائمة الغرفة', icon: const Icon(Icons.power_settings_new),
-        onPressed: () async {
-          final action = await showMenu<String>(
-            context: context, position: const RelativeRect.fromLTRB(0, 80, 12, 0),
-            items: const [
-              PopupMenuItem(value: 'minimize', child: ListTile(dense: true, leading: Icon(Icons.remove), title: Text('تصغير الغرفة'))),
-              PopupMenuItem(value: 'share', child: ListTile(dense: true, leading: Icon(Icons.share), title: Text('مشاركة الغرفة'))),
-              PopupMenuItem(value: 'exit', child: ListTile(dense: true, leading: Icon(Icons.logout), title: Text('خروج'))),
-            ],
-          );
-          if (action != null) await _powerAction(action);
-        },
+      automaticallyImplyLeading: false,
+      title: Directionality(
+        textDirection: TextDirection.ltr,
+        child: Row(children: [
+          Expanded(child: Text(minimized ? 'LAVORA • الغرفة مصغّرة' : displayTitle,
+            textAlign: TextAlign.left, maxLines: 1, overflow: TextOverflow.ellipsis)),
+          IconButton(
+            tooltip: 'تصغير / مشاركة / خروج',
+            icon: const Icon(Icons.power_settings_new),
+            onPressed: () async {
+              final action = await showMenu<String>(
+                context: context,
+                position: const RelativeRect.fromLTRB(0, 80, 12, 0),
+                items: const [
+                  PopupMenuItem(value: 'minimize', child: ListTile(dense: true, leading: Icon(Icons.remove), title: Text('تصغير الغرفة'))),
+                  PopupMenuItem(value: 'share', child: ListTile(dense: true, leading: Icon(Icons.share), title: Text('مشاركة الغرفة'))),
+                  PopupMenuItem(value: 'exit', child: ListTile(dense: true, leading: Icon(Icons.logout), title: Text('خروج'))),
+                ],
+              );
+              if (action != null) await _powerAction(action);
+            },
+          ),
+        ]),
       ),
       actions: [
         if (!widget.isHost)
@@ -967,7 +976,9 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
           colorFilter: ColorFilter.mode(Colors.black.withOpacity(.48), BlendMode.darken),
         ) : null,
       ),
-      child: minimized
+      child: CustomPaint(
+        painter: roomBackgroundUrl.isEmpty ? _SupportOfficePainter() : null,
+        child: minimized
       ? Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
           const Icon(Icons.graphic_eq, size: 44, color: Colors.amber),
           const SizedBox(height: 8),
@@ -978,12 +989,12 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
             icon: const Icon(Icons.open_in_full), label: const Text('العودة إلى الغرفة')),
           TextButton(onPressed: leaving ? null : leave, child: const Text('إنهاء الاتصال')),
         ]))
-      : ListView(padding: const EdgeInsets.all(24), children: [
-        const Icon(Icons.graphic_eq, size: 88, color: Colors.amber), const SizedBox(height: 18),
+      : ListView(padding: const EdgeInsets.all(14), children: [
+        const Icon(Icons.graphic_eq, size: 42, color: Colors.amber), const SizedBox(height: 8),
         if (widget.isHost) ...[_hostDailyMicTask(), const SizedBox(height: 12)],
         Text(displayTitle, style: Theme.of(context).textTheme.headlineSmall),
         if (widget.isHost)
-          Align(alignment: Alignment.centerRight, child: Tooltip(
+          Align(alignment: Alignment.centerLeft, child: Tooltip(
             message: 'صورة الشائعة وإعدادات الغرفة',
             child: InkWell(
               onTap: _openRoomSettings,
@@ -1023,7 +1034,7 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
                 .map((e) => e.toString()).take(micCapacity).toList();
             return Card(
               child: Padding(
-                padding: const EdgeInsets.all(12),
+                padding: const EdgeInsets.all(8),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Row(children: [
                     Expanded(child: Text('مقاعد الميكروفون • $micCapacity',
@@ -1039,9 +1050,9 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
                     crossAxisCount: 5,
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
-                    mainAxisSpacing: 6,
-                    crossAxisSpacing: 5,
-                    childAspectRatio: .94,
+                    mainAxisSpacing: 4,
+                    crossAxisSpacing: 4,
+                    childAspectRatio: 1.12,
                     children: List.generate(micCapacity, (index) {
                       final occupied = index < speakers.length;
                       final uid = occupied ? speakers[index] : null;
@@ -1059,7 +1070,7 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
                             decoration: BoxDecoration(shape: BoxShape.circle,
                               border: Border.all(color: occupied ? const Color(0xFFE7BD62) : const Color(0xFF72547E))),
                             child: CircleAvatar(
-                              radius: 15,
+                              radius: 12,
                               backgroundColor: occupied ? const Color(0xFF4A237A) : const Color(0xFF102B2A),
                               child: Icon(occupied ? Icons.mic : Icons.mic_none,
                                 color: occupied ? const Color(0xFFFFD987) : const Color(0xFFCDBDD4), size: 15),
@@ -1078,13 +1089,12 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
             );
           },
         ),
-        const SizedBox(height: 16),
-        const SizedBox(height: 14),
+        const SizedBox(height: 10),
         if (widget.canPublish) FilledButton.icon(onPressed: toggleMicrophone,
           icon: Icon(microphoneOn ? Icons.mic : Icons.mic_off),
           label: Text(microphoneOn ? 'إيقاف الميكروفون' : 'تشغيل الميكروفون'))
         else const Text('أنت مستمع. سيُتاح الميكروفون عند منحك مقعد متحدث.'),
-        const SizedBox(height: 12),
+        const SizedBox(height: 8),
         OutlinedButton.icon(onPressed: leaving ? null : leave,
           icon: const Icon(Icons.call_end), label: const Text('مغادرة الغرفة')),
         if (widget.isHost && widget.onClose != null) ...[
@@ -1095,4 +1105,93 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
       ]),
     ),
   );
+}
+
+
+class _SupportOfficePainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final background = Paint()
+      ..shader = const LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [Color(0xFF101C25), Color(0xFF202A31), Color(0xFF101713)],
+      ).createShader(rect);
+    canvas.drawRect(rect, background);
+
+    final glow = Paint()..color = const Color(0xFFE7BD62).withOpacity(.08);
+    canvas.drawCircle(Offset(size.width * .78, size.height * .20), size.width * .38, glow);
+
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(0, size.height * .72, size.width, size.height * .30),
+        const Radius.circular(18),
+      ),
+      Paint()..color = const Color(0xFF4A3022),
+    );
+    canvas.drawLine(
+      Offset(0, size.height * .73),
+      Offset(size.width, size.height * .73),
+      Paint()..color = const Color(0xFFE7BD62).withOpacity(.35)..strokeWidth = 2,
+    );
+
+    final laptopScreen = Rect.fromLTWH(size.width * .43, size.height * .40, size.width * .39, size.height * .27);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(laptopScreen, const Radius.circular(9)),
+      Paint()..color = const Color(0xFF18232C),
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(laptopScreen.deflate(6), const Radius.circular(5)),
+      Paint()..color = const Color(0xFF38515A),
+    );
+    final laptopBase = Path()
+      ..moveTo(size.width * .39, size.height * .68)
+      ..lineTo(size.width * .85, size.height * .68)
+      ..lineTo(size.width * .90, size.height * .72)
+      ..lineTo(size.width * .35, size.height * .72)
+      ..close();
+    canvas.drawPath(laptopBase, Paint()..color = const Color(0xFF9BA6A8));
+
+    final headsetBand = Rect.fromLTWH(size.width * .12, size.height * .39, size.width * .25, size.height * .27);
+    final goldStroke = Paint()
+      ..color = const Color(0xFFE7BD62)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 5;
+    canvas.drawArc(headsetBand, 3.14, 3.14, false, goldStroke);
+    final earCupPaint = Paint()..color = const Color(0xFF111820);
+    final leftCup = Rect.fromLTWH(size.width * .105, size.height * .53, size.width * .07, size.height * .14);
+    final rightCup = Rect.fromLTWH(size.width * .31, size.height * .53, size.width * .07, size.height * .14);
+    canvas.drawRRect(RRect.fromRectAndRadius(leftCup, const Radius.circular(12)), earCupPaint);
+    canvas.drawRRect(RRect.fromRectAndRadius(rightCup, const Radius.circular(12)), earCupPaint);
+    canvas.drawRRect(RRect.fromRectAndRadius(leftCup, const Radius.circular(12)), goldStroke..strokeWidth = 2);
+    canvas.drawRRect(RRect.fromRectAndRadius(rightCup, const Radius.circular(12)), goldStroke);
+
+    final title = TextPainter(
+      text: const TextSpan(
+        text: 'خدمة العملاء',
+        style: TextStyle(
+          color: Color(0xFFFFE7B0),
+          fontSize: 26,
+          fontWeight: FontWeight.w900,
+          shadows: [Shadow(color: Colors.black87, blurRadius: 8, offset: Offset(1, 2))],
+        ),
+      ),
+      textDirection: TextDirection.rtl,
+      textAlign: TextAlign.center,
+    )..layout(maxWidth: size.width * .82);
+    title.paint(canvas, Offset((size.width - title.width) / 2, size.height * .15));
+
+    final subtitle = TextPainter(
+      text: const TextSpan(
+        text: 'LAVORA  •  الدعم والمساعدة',
+        style: TextStyle(color: Color(0xFFD5C7A8), fontSize: 11, letterSpacing: 1),
+      ),
+      textDirection: TextDirection.rtl,
+    )..layout(maxWidth: size.width * .8);
+    subtitle.paint(canvas, Offset((size.width - subtitle.width) / 2, size.height * .15 + title.height + 8));
+  }
+
+  @override
+  bool shouldRepaint(covariant _SupportOfficePainter oldDelegate) => false;
 }
