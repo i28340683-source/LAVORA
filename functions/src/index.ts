@@ -294,14 +294,19 @@ export const createRoom = onCall(async (request) => {
   const uid = requireUid(request);
   const user = await requireActiveUser(uid);
   const title = String(request.data?.title ?? "").trim();
+  const micCapacity = Number(request.data?.micCapacity ?? 12);
   if (title.length < 2 || title.length > 60) {
     throw new HttpsError("invalid-argument", "اسم الغرفة يجب أن يكون بين حرفين و60 حرفاً.");
+  }
+  if (!Number.isInteger(micCapacity) || micCapacity < 1 || micCapacity > 60) {
+    throw new HttpsError("invalid-argument", "عدد مقاعد الميكروفون يجب أن يكون بين 1 و60.");
   }
 
   const roomRef = db.collection("rooms").doc();
   await roomRef.create({
     roomId: roomRef.id,
     title,
+    micCapacity,
     hostUid: uid,
     hostName: String(user.displayName ?? "مضيف LAVORA").slice(0, 40),
     status: "open",
@@ -827,8 +832,9 @@ export const setRoomSpeaker = onCall(async (request) => {
     const currentSpeakers = Array.isArray(room.speakers)
       ? room.speakers.map((value: unknown) => String(value))
       : [];
-    if (enabled && !currentSpeakers.includes(targetUid) && currentSpeakers.length >= 12) {
-      throw new HttpsError("resource-exhausted", "اكتملت مقاعد المتحدثين الاثنا عشر في هذه الغرفة.");
+    const micCapacity = Number(room.micCapacity ?? 12);
+    if (enabled && !currentSpeakers.includes(targetUid) && currentSpeakers.length >= micCapacity) {
+      throw new HttpsError("resource-exhausted", `اكتملت مقاعد المتحدثين (${micCapacity}) في هذه الغرفة.`);
     }
     transaction.update(roomRef, {
       speakers: enabled
