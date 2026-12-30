@@ -40,6 +40,9 @@ class LavoraApp extends StatelessWidget {
         debugShowCheckedModeBanner: false,
         title: 'LAVORA',
         theme: ThemeData.dark().copyWith(
+          iconTheme: const IconThemeData(size: 22),
+          primaryIconTheme: const IconThemeData(size: 22),
+          visualDensity: VisualDensity.standard,
           scaffoldBackgroundColor: bgColor,
           cardColor: cardColor,
           primaryColor: goldColor,

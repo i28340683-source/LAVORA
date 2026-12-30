@@ -67,7 +67,7 @@ class _HomePageState extends State<HomePage> {
           top: false,
           minimum: const EdgeInsets.fromLTRB(14, 0, 14, 10),
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 7),
+            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 8),
             decoration: BoxDecoration(
               color: _lavoraBar,
               borderRadius: BorderRadius.circular(25),
@@ -145,7 +145,7 @@ class _NavItem extends StatelessWidget {
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 220),
               curve: Curves.easeOutCubic,
-              constraints: const BoxConstraints(minHeight: 50),
+              constraints: const BoxConstraints(minHeight: 54),
               padding: const EdgeInsets.symmetric(
                 vertical: 5,
                 horizontal: 3,
@@ -162,7 +162,7 @@ class _NavItem extends StatelessWidget {
                     duration: const Duration(milliseconds: 180),
                     child: Icon(
                       info.icon,
-                      size: 19,
+                      size: 22,
                       color: foreground,
                     ),
                   ),
@@ -172,7 +172,7 @@ class _NavItem extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 10,
+                      fontSize: 11,
                       height: 1.15,
                       fontWeight:
                           selected ? FontWeight.w900 : FontWeight.w600,
