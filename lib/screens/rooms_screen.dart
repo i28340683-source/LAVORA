@@ -235,7 +235,7 @@ class _RoomsPageState extends State<RoomsPage> {
       builder: (context, snapshot) {
         final rooms = snapshot.data?.docs ?? [];
         return ListView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 108),
+          padding: const EdgeInsets.fromLTRB(13, 7, 13, 96),
           children: [
             Row(children: [
               _RoomTab(label: 'متابعة', selected: selectedTab == 'following',
@@ -260,10 +260,10 @@ class _RoomsPageState extends State<RoomsPage> {
             ),
             const SizedBox(height: 8),
             Container(
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.all(15),
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(26),
-                border: Border.all(color: const Color(0xFFFFD987), width: 1.2),
+                borderRadius: BorderRadius.circular(21),
+                border: Border.all(color: const Color(0xFFFFD987), width: 1.1),
                 gradient: const LinearGradient(
                   begin: Alignment.topRight, end: Alignment.bottomLeft,
                   colors: [Color(0xFF9A6A23), Color(0xFF3B155C), Color(0xFF061D1B)],
@@ -276,13 +276,13 @@ class _RoomsPageState extends State<RoomsPage> {
                   Text('LAVORA • WEEKLY STAR', style: TextStyle(color: Color(0xFFFFE7A8),
                     fontWeight: FontWeight.w900, letterSpacing: 1.1, fontSize: 14)),
                 ]),
-                const SizedBox(height: 17),
-                const Text('نجوم لافورا الأسبوعية', style: TextStyle(fontSize: 23,
+                const SizedBox(height: 12),
+                const Text('نجوم لافورا الأسبوعية', style: TextStyle(fontSize: 20,
                   color: Colors.white, fontWeight: FontWeight.w900)),
                 const SizedBox(height: 7),
                 const Text('فعاليات وتحديات وغرف مميزة بانتظارك',
                   style: TextStyle(color: Color(0xFFFFEBD0), height: 1.4)),
-                const SizedBox(height: 17),
+                const SizedBox(height: 12),
                 FilledButton(
                   style: FilledButton.styleFrom(backgroundColor: const Color(0xFFFFD987),
                     foregroundColor: const Color(0xFF0C3F37)),
@@ -299,8 +299,8 @@ class _RoomsPageState extends State<RoomsPage> {
               SizedBox(width: 9),
               Expanded(child: _RoomShortcut(icon: Icons.groups, title: 'عائلة')),
             ]),
-            const SizedBox(height: 22),
-            const Text('الغرف المباشرة', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 16),
+            const Text('الغرف المباشرة', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
             const SizedBox(height: 10),
             if (snapshot.hasError)
               const Center(child: Padding(padding: EdgeInsets.all(24),
@@ -340,7 +340,7 @@ class _RoomsPageState extends State<RoomsPage> {
                   child: InkWell(
                     onTap: () => joinRoom(doc.id, title, hostUid, imageUrl: imageUrl),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      SizedBox(height: 112, width: double.infinity,
+                      SizedBox(height: 88, width: double.infinity,
                         child: Stack(fit: StackFit.expand, children: [
                           if (imageUrl.isNotEmpty)
                             CachedNetworkImage(
@@ -354,18 +354,18 @@ class _RoomsPageState extends State<RoomsPage> {
                           else
                             const _RoomArtwork(),
                           if (isPopular)
-                            Positioned(top: 10, left: 10,
+                            Positioned(top: 7, left: 7,
                               child: Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                                 decoration: BoxDecoration(color: const Color(0xFFE7BD62), borderRadius: BorderRadius.circular(18)),
                                 child: const Text('شائعة', style: TextStyle(color: Color(0xFF082C28), fontWeight: FontWeight.w900, fontSize: 11)))),
-                          Positioned(top: 10, right: 10,
+                          Positioned(top: 7, right: 7,
                             child: Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                               decoration: BoxDecoration(color: const Color(0xFFE7BD62),
                                 borderRadius: BorderRadius.circular(20)),
                               child: Text(count is num ? '$count شخص' : 'مباشر',
                                 style: const TextStyle(color: Color(0xFF082C28), fontWeight: FontWeight.bold))),
                           ),
-                          Positioned(bottom: 10, right: 12,
+                          Positioned(bottom: 7, right: 8,
                             child: Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                               decoration: BoxDecoration(color: Colors.black.withOpacity(.55),
                                 borderRadius: BorderRadius.circular(16)),
@@ -373,16 +373,16 @@ class _RoomsPageState extends State<RoomsPage> {
                           ),
                         ]),
                       ),
-                      Padding(padding: const EdgeInsets.fromLTRB(14, 11, 14, 13),
+                      Padding(padding: const EdgeInsets.fromLTRB(11, 8, 11, 9),
                         child: Row(children: [
-                          CircleAvatar(radius: 17, backgroundColor: const Color(0xFF4A237A),
+                          CircleAvatar(radius: 14, backgroundColor: const Color(0xFF4A237A),
                             backgroundImage: hostPhotoUrl.isNotEmpty
                                 ? CachedNetworkImageProvider(hostPhotoUrl, maxWidth: 96, maxHeight: 96)
                                 : null,
                             child: hostPhotoUrl.isEmpty ? const Icon(Icons.person, color: Color(0xFFE7BD62), size: 19) : null),
                           const SizedBox(width: 9),
                           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                            Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
                             const SizedBox(height: 3),
                             Text('المضيف: $hostName', style: const TextStyle(fontSize: 12, color: Color(0xFFF1D58A))),
                           ])),
@@ -416,7 +416,7 @@ class _RoomTab extends StatelessWidget {
   Widget build(BuildContext context) => Expanded(child: InkWell(
     borderRadius: BorderRadius.circular(18), onTap: onTap,
     child: Container(
-      padding: const EdgeInsets.symmetric(vertical: 12),
+      padding: const EdgeInsets.symmetric(vertical: 9),
       decoration: BoxDecoration(
         color: selected ? const Color(0xFFE7BD62) : const Color(0xFF0B443B),
         borderRadius: BorderRadius.circular(18)),
@@ -434,7 +434,7 @@ class _RoomShortcut extends StatelessWidget {
   final String title;
   @override
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 5),
+    padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 4),
     decoration: BoxDecoration(color: const Color(0xFF0C5147),
       borderRadius: BorderRadius.circular(17)),
     child: Column(children: [
