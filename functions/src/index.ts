@@ -333,14 +333,19 @@ export const updateRoomSettings = onCall(async (request) => {
   const title = String(request.data?.title ?? "").trim();
   const level = Number(request.data?.roomLevel ?? 1);
   const moderatorUid = String(request.data?.moderatorUid ?? "").trim();
+  const imageUrl = String(request.data?.imageUrl ?? "").trim();
+  const popularImageUrl = String(request.data?.popularImageUrl ?? "").trim();
   if (!roomId || roomId.length > 128 || title.length < 2 || title.length > 60 ||
       !Number.isInteger(level) || level < 1 || level > 100 ||
-      moderatorUid.length > 128) {
-    throw new HttpsError("invalid-argument", "بيانات إعدادات الغرفة غير صالحة.");
+      moderatorUid.length > 128 ||
+      [imageUrl, popularImageUrl].some((url) => url.length > 2048 || (url && !url.startsWith("https://")))) {
+    throw new HttpsError("invalid-argument", "بيانات إعدادات الغرفة أو الصور غير صالحة.");
   }
   const roomRef = db.collection("rooms").doc(roomId);
+  const ownerRef = db.collection("users").doc(actorUid);
   await db.runTransaction(async (transaction) => {
     const roomSnap = await transaction.get(roomRef);
+    const ownerSnap = await transaction.get(ownerRef);
     if (!roomSnap.exists || roomSnap.data()?.status !== "open") {
       throw new HttpsError("not-found", "الغرفة غير موجودة أو مغلقة.");
     }
@@ -357,20 +362,28 @@ export const updateRoomSettings = onCall(async (request) => {
         throw new HttpsError("not-found", "حساب مشرف الغرفة غير موجود أو غير نشط.");
       }
     }
-    transaction.update(roomRef, {
+    const updates: Record<string, unknown> = {
       title,
       roomLevel: level,
-      moderatorUid: moderatorUid || FieldValue.delete(),
       updatedAt: FieldValue.serverTimestamp()
-    });
+    };
+    if (moderatorUid) updates.moderatorUid = moderatorUid;
+    else updates.moderatorUid = FieldValue.delete();
+    if (imageUrl) updates.imageUrl = imageUrl;
+    if (popularImageUrl) {
+      updates.hostPhotoUrl = popularImageUrl;
+      transaction.update(ownerRef, { popularImageUrl, updatedAt: FieldValue.serverTimestamp() });
+    }
+    transaction.update(roomRef, updates);
     const auditRef = db.collection("adminAuditLogs").doc();
     transaction.create(auditRef, {
       action: "room_settings_updated", actorUid, roomId, title,
       roomLevel: level, moderatorUid: moderatorUid || null,
+      backgroundChanged: !!imageUrl, popularImageChanged: !!popularImageUrl,
       createdAt: FieldValue.serverTimestamp()
     });
   });
-  return { success: true, title, roomLevel: level, moderatorUid };
+  return { success: true, title, roomLevel: level, moderatorUid, imageUrl, popularImageUrl };
 });
 
 export const toggleFollowUser = onCall(async (request) => {
