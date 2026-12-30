@@ -1003,7 +1003,7 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
             final roomData = roomSnapshot.data?.data() ?? {};
             final sharedPopularUrl = (roomData['hostPhotoUrl'] ?? roomData['popularImageUrl'] ?? popularImageUrl).toString();
             return Row(
-              textDirection: TextDirection.rtl,
+              textDirection: TextDirection.ltr,
               children: [
                 InkWell(
                   onTap: widget.isHost ? _openRoomSettings : null,
