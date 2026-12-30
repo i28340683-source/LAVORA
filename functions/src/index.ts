@@ -107,8 +107,6 @@ export const completeRegistration = onCall(async (request) => {
 
     transaction.create(userRef, {
       uid,
-      ...(hasVerifiedEmail ? { email: authEmail } : {}),
-      ...(hasVerifiedPhone ? { phoneNumber: authPhoneNumber } : {}),
       role: "user",
       accountStatus: "active",
       createdAt: FieldValue.serverTimestamp(),
