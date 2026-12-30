@@ -21,25 +21,47 @@ class _RoomsPageState extends State<RoomsPage> {
 
   Future<void> createRoom() async {
     final controller = TextEditingController();
-    final title = await showDialog<String>(
+    var micCapacity = 12;
+    final settings = await showDialog<Map<String, dynamic>>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('إنشاء غرفة صوتية'),
-        content: TextField(controller: controller, autofocus: true, maxLength: 60,
-          decoration: const InputDecoration(labelText: 'اسم الغرفة')),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('إلغاء')),
-          FilledButton(onPressed: () => Navigator.pop(dialogContext, controller.text.trim()),
-            child: const Text('إنشاء')),
-        ],
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Text('إنشاء غرفة صوتية'),
+          content: Column(mainAxisSize: MainAxisSize.min, children: [
+            TextField(controller: controller, autofocus: true, maxLength: 60,
+              decoration: const InputDecoration(labelText: 'اسم الغرفة')),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<int>(
+              value: micCapacity,
+              decoration: const InputDecoration(labelText: 'عدد مقاعد الميكروفون'),
+              items: [1, 4, 6, 8, 10, 12, 16, 20, 30, 40, 50, 60]
+                  .map((value) => DropdownMenuItem(value: value, child: Text('$value مقعد')))
+                  .toList(),
+              onChanged: (value) {
+                if (value != null) setDialogState(() => micCapacity = value);
+              },
+            ),
+          ]),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('إلغاء')),
+            FilledButton(onPressed: () => Navigator.pop(dialogContext, {
+              'title': controller.text.trim(), 'micCapacity': micCapacity,
+            }), child: const Text('إنشاء')),
+          ],
+        ),
       ),
     );
     controller.dispose();
-    if (title == null || title.trim().length < 2) return;
+    if (settings == null) return;
+    final title = (settings['title'] ?? '').toString();
+    if (title.length < 2) return;
     setState(() => creating = true);
     try {
       final result = await FirebaseFunctions.instance.httpsCallable('createRoom')
-          .call(<String, dynamic>{'title': title.trim()});
+          .call(<String, dynamic>{
+            'title': title.trim(),
+            'micCapacity': settings['micCapacity'],
+          });
       final data = Map<String, dynamic>.from(result.data as Map);
       if (data['roomId'] is! String) throw StateError('Missing room ID');
       final hostUid = FirebaseAuth.instance.currentUser?.uid;
@@ -560,14 +582,16 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
           stream: FirebaseFirestore.instance.collection('rooms').doc(widget.roomId).snapshots(),
           builder: (context, snapshot) {
             final data = snapshot.data?.data();
-            final speakers = (data?['speakers'] as List? ?? []).map((e) => e.toString()).take(12).toList();
+            final micCapacity = ((data?['micCapacity'] as num?) ?? 12).toInt().clamp(1, 60);
+            final speakers = (data?['speakers'] as List? ?? [])
+                .map((e) => e.toString()).take(micCapacity).toList();
             return Card(
               child: Padding(
                 padding: const EdgeInsets.all(12),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Row(children: [
-                    const Expanded(child: Text('مقاعد الميكروفون • 12',
-                      style: TextStyle(fontWeight: FontWeight.bold))),
+                    Expanded(child: Text('مقاعد الميكروفون • $micCapacity',
+                      style: const TextStyle(fontWeight: FontWeight.bold))),
                     if (widget.isHost)
                       IconButton(
                         tooltip: 'منح مقعد',
@@ -582,7 +606,7 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
                     mainAxisSpacing: 10,
                     crossAxisSpacing: 8,
                     childAspectRatio: .82,
-                    children: List.generate(12, (index) {
+                    children: List.generate(micCapacity, (index) {
                       final occupied = index < speakers.length;
                       final uid = occupied ? speakers[index] : null;
                       final isMe = uid != null && uid == FirebaseAuth.instance.currentUser?.uid;
