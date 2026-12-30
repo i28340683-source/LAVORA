@@ -21,6 +21,7 @@ class _AdminPageState extends State<AdminPage> {
 
   static const Map<String, String> roleLabels = {
     'superAdmin': 'Super Admin',
+    'deputyAdmin': 'نائب المدير العام',
     'admin': 'Admin',
     'bd': 'فريق BD',
     'customerService': 'خدمة العملاء',
@@ -66,6 +67,8 @@ class _AdminPageState extends State<AdminPage> {
         return roleLabels.keys.toList();
       case 'superAdmin':
         return ['admin', 'bd', 'customerService', 'manager', 'user'];
+      case 'deputyAdmin':
+        return ['bd', 'customerService', 'manager', 'user'];
       case 'admin':
         return ['bd', 'user'];
       default:
