@@ -1,8 +1,38 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_functions/cloud_functions.dart';
+import 'package:firebase_storage/firebase_storage.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:lavora/invitation_service.dart';
+
+const List<Map<String, String>> _profileCountries = [
+  {'code':'LB','name':'لبنان','flag':'🇱🇧'},
+  {'code':'SY','name':'سوريا','flag':'🇸🇾'},
+  {'code':'EG','name':'مصر','flag':'🇪🇬'},
+  {'code':'IQ','name':'العراق','flag':'🇮🇶'},
+  {'code':'PS','name':'فلسطين','flag':'🇵🇸'},
+  {'code':'JO','name':'الأردن','flag':'🇯🇴'},
+  {'code':'SA','name':'السعودية','flag':'🇸🇦'},
+  {'code':'AE','name':'الإمارات','flag':'🇦🇪'},
+  {'code':'KW','name':'الكويت','flag':'🇰🇼'},
+  {'code':'QA','name':'قطر','flag':'🇶🇦'},
+  {'code':'BH','name':'البحرين','flag':'🇧🇭'},
+  {'code':'OM','name':'عُمان','flag':'🇴🇲'},
+  {'code':'YE','name':'اليمن','flag':'🇾🇪'},
+  {'code':'SD','name':'السودان','flag':'🇸🇩'},
+  {'code':'LY','name':'ليبيا','flag':'🇱🇾'},
+  {'code':'TN','name':'تونس','flag':'🇹🇳'},
+  {'code':'DZ','name':'الجزائر','flag':'🇩🇿'},
+  {'code':'MA','name':'المغرب','flag':'🇲🇦'},
+  {'code':'MR','name':'موريتانيا','flag':'🇲🇷'},
+  {'code':'SO','name':'الصومال','flag':'🇸🇴'},
+  {'code':'DJ','name':'جيبوتي','flag':'🇩🇯'},
+  {'code':'KM','name':'جزر القمر','flag':'🇰🇲'},
+  {'code':'IN','name':'الهند','flag':'🇮🇳'},
+  {'code':'PK','name':'باكستان','flag':'🇵🇰'},
+  {'code':'BD','name':'بنغلاديش','flag':'🇧🇩'},
+];
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({
@@ -37,6 +67,102 @@ class _RegisterScreenState extends State<RegisterScreen>
     email.text = widget.initialEmail;
   }
 
+  bool validateProfileDetails() {
+    if (displayName.text.trim().length < 2) {
+      showMessage('اكتب اسمك الظاهر (حرفان على الأقل).');
+      return false;
+    }
+    if (birthDate == null) {
+      showMessage('اختر تاريخ ميلادك: اليوم والشهر والسنة.');
+      return false;
+    }
+    if (birthDate!.isAfter(DateTime.now())) {
+      showMessage('تاريخ الميلاد غير صحيح.');
+      return false;
+    }
+    return true;
+  }
+
+  int get calculatedAge {
+    final date = birthDate!;
+    final now = DateTime.now();
+    return now.year - date.year -
+        ((now.month < date.month || (now.month == date.month && now.day < date.day)) ? 1 : 0);
+  }
+
+  Future<void> chooseBirthDate() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: birthDate ?? DateTime(2000, 1, 1),
+      firstDate: DateTime(1900),
+      lastDate: DateTime.now(),
+      helpText: 'اختر تاريخ ميلادك',
+      confirmText: 'تأكيد',
+      cancelText: 'إلغاء',
+    );
+    if (picked != null && mounted) setState(() => birthDate = picked);
+  }
+
+  Future<void> chooseAvatar() async {
+    final picked = await ImagePicker().pickImage(
+      source: ImageSource.gallery, imageQuality: 82, maxWidth: 900,
+    );
+    if (picked != null && mounted) setState(() => avatarImage = picked);
+  }
+
+  Future<String?> uploadAvatar(User user) async {
+    final image = avatarImage;
+    if (image == null) return null;
+    final bytes = await image.readAsBytes();
+    final ext = image.name.toLowerCase().split('.').last;
+    final contentType = ext == 'png' ? 'image/png' : ext == 'webp' ? 'image/webp' : 'image/jpeg';
+    final ref = FirebaseStorage.instance.ref().child(
+      'users/${user.uid}/avatar/register-${DateTime.now().millisecondsSinceEpoch}.${ext == 'png' || ext == 'webp' ? ext : 'jpg'}');
+    await ref.putData(bytes, SettableMetadata(contentType: contentType));
+    return ref.getDownloadURL();
+  }
+
+  Widget profileFields() => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Center(child: Column(children: [
+        InkWell(
+          onTap: loading ? null : chooseAvatar,
+          borderRadius: BorderRadius.circular(48),
+          child: CircleAvatar(radius: 38, backgroundColor: const Color(0xFFE7BD62),
+            backgroundImage: avatarImage == null ? null : null,
+            child: Icon(avatarImage == null ? Icons.add_a_photo : Icons.check_circle,
+              size: 30, color: const Color(0xFF321720))),
+        ),
+        const SizedBox(height: 5),
+        Text(avatarImage == null ? 'إضافة صورة شخصية (اختياري)' : 'تم اختيار الصورة',
+          style: const TextStyle(fontSize: 12)),
+      ])),
+      const SizedBox(height: 12),
+      TextField(controller: displayName, maxLength: 40,
+        textCapitalization: TextCapitalization.words,
+        decoration: const InputDecoration(labelText: 'الاسم الظاهر', prefixIcon: Icon(Icons.person_outline), border: OutlineInputBorder())),
+      const SizedBox(height: 12),
+      DropdownButtonFormField<String>(
+        value: countryCode,
+        decoration: const InputDecoration(labelText: 'من أي بلد أنت؟', prefixIcon: Icon(Icons.flag_outlined), border: OutlineInputBorder()),
+        items: _profileCountries.map((c) => DropdownMenuItem(
+          value: c['code'], child: Text('${c['flag']}  ${c['name']}'))).toList(),
+        onChanged: loading ? null : (value) { if (value != null) setState(() => countryCode = value); },
+      ),
+      const SizedBox(height: 12),
+      OutlinedButton.icon(
+        onPressed: loading ? null : chooseBirthDate,
+        icon: const Icon(Icons.calendar_month),
+        label: Text(birthDate == null ? 'تاريخ الميلاد: اليوم / الشهر / السنة' :
+          'تاريخ الميلاد: ${birthDate!.day.toString().padLeft(2,'0')}/${birthDate!.month.toString().padLeft(2,'0')}/${birthDate!.year}'),
+      ),
+      const Text('تاريخ الميلاد الكامل خاص، ويظهر العمر فقط في الملف العام.',
+        textAlign: TextAlign.center, style: TextStyle(fontSize: 11, color: Colors.grey)),
+      const SizedBox(height: 14),
+    ],
+  );
+
   void showMessage(String message) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
@@ -45,7 +171,7 @@ class _RegisterScreenState extends State<RegisterScreen>
   }
 
 
-  Future<void> _completeProfileWithoutCloudFunction(String code) async {
+  Future<void> _completeProfileWithoutCloudFunction(String code, Map<String, dynamic> profile) async {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) throw StateError('جلسة تسجيل الدخول غير موجودة.');
     if (code.trim().isNotEmpty) {
@@ -66,22 +192,42 @@ class _RegisterScreenState extends State<RegisterScreen>
       'inviteCode': 'LAV-${refreshedUser.uid.toUpperCase()}',
       'invitedCount': 0,
       'invitationRewards': 0,
+      ...profile,
+    });
+    await FirebaseFirestore.instance.collection('publicProfiles').doc(refreshedUser.uid).set({
+      'uid': refreshedUser.uid,
+      'displayName': profile['displayName'],
+      'photoUrl': profile['photoUrl'] ?? '',
+      'countryCode': countryCode,
+      'age': calculatedAge,
+      'updatedAt': FieldValue.serverTimestamp(),
     });
   }
 
   Future<void> _completeRegistration(String code) async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) throw StateError('جلسة تسجيل الدخول غير موجودة.');
+    final photoUrl = await uploadAvatar(user);
+    final profile = <String, dynamic>{
+      'displayName': displayName.text.trim(),
+      'countryCode': countryCode,
+      'birthDate': '${birthDate!.year.toString().padLeft(4,'0')}-${birthDate!.month.toString().padLeft(2,'0')}-${birthDate!.day.toString().padLeft(2,'0')}',
+      'age': calculatedAge,
+      if (photoUrl != null) 'photoUrl': photoUrl,
+    };
     try {
-      await InvitationService().completeRegistration(code);
+      await InvitationService().completeRegistration(code, profile: profile);
     } on FirebaseFunctionsException catch (error) {
       if (code.trim().isNotEmpty ||
           !['unavailable', 'not-found'].contains(error.code)) {
         rethrow;
       }
-      await _completeProfileWithoutCloudFunction(code);
+      await _completeProfileWithoutCloudFunction(code, profile);
     }
   }
 
   Future<void> registerEmail() async {
+    if (!validateProfileDetails()) return;
     if (!widget.firebaseReady) {
       showMessage('إعداد Firebase غير مكتمل بعد.');
       return;
@@ -146,6 +292,7 @@ class _RegisterScreenState extends State<RegisterScreen>
   }
 
   Future<void> sendPhoneCode({bool resend = false}) async {
+    if (!validateProfileDetails()) return;
     if (!widget.firebaseReady) {
       showMessage('إعداد Firebase غير مكتمل بعد.');
       return;
@@ -243,6 +390,7 @@ class _RegisterScreenState extends State<RegisterScreen>
     phone.dispose();
     smsCode.dispose();
     inviteCode.dispose();
+    displayName.dispose();
     super.dispose();
   }
 
@@ -274,6 +422,7 @@ class _RegisterScreenState extends State<RegisterScreen>
                   ListView(
                     padding: const EdgeInsets.all(20),
                     children: [
+                      profileFields(),
                       TextField(
                         controller: email,
                         keyboardType: TextInputType.emailAddress,
@@ -312,6 +461,7 @@ class _RegisterScreenState extends State<RegisterScreen>
                   ListView(
                     padding: const EdgeInsets.all(20),
                     children: [
+                      profileFields(),
                       TextField(
                         controller: phone,
                         keyboardType: TextInputType.phone,
