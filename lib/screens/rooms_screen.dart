@@ -582,7 +582,7 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
           stream: FirebaseFirestore.instance.collection('rooms').doc(widget.roomId).snapshots(),
           builder: (context, snapshot) {
             final data = snapshot.data?.data();
-            final micCapacity = ((data?['micCapacity'] as num?) ?? 12).toInt().clamp(1, 60);
+            final micCapacity = ((data?['micCapacity'] as num?) ?? 12).toInt().clamp(1, 60).toInt();
             final speakers = (data?['speakers'] as List? ?? [])
                 .map((e) => e.toString()).take(micCapacity).toList();
             return Card(
