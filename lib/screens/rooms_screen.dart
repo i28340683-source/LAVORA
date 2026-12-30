@@ -228,7 +228,9 @@ class _RoomsPageState extends State<RoomsPage> {
     ),
     body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
       stream: FirebaseFirestore.instance.collection('rooms')
-          .where('status', isEqualTo: 'open').snapshots(),
+          .where('status', isEqualTo: 'open')
+          .limit(50)
+          .snapshots(),
       builder: (context, snapshot) {
         final rooms = snapshot.data?.docs ?? [];
         return ListView(
