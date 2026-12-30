@@ -206,10 +206,7 @@ function previousUtcDay(day: string): string {
 }
 
 function rewardForStreak(streak: number): { type: "coins" | "frame" | "entrance"; amount?: number; itemId?: string; label: string } {
-  const day = ((streak - 1) % 7) + 1;
-  if (day === 6) return { type: "entrance", itemId: "daily_entrance_01", label: "دخولية يومية" };
-  if (day === 7) return { type: "frame", itemId: "daily_frame_01", label: "إطار يومي" };
-  return { type: "coins", amount: day === 5 ? 25 : day * 5, label: "كوينز" };
+  return { type: "coins", amount: 5000, label: "كوينز يومية" };
 }
 
 export const dailyRewardStatus = onCall(async (request) => {
