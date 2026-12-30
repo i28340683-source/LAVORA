@@ -243,7 +243,7 @@ class _ProfilePageState extends State<ProfilePage> {
                   subtitle: const Text('تابع مهامك ومكافآتك اليومية'),
                   trailing: const Icon(Icons.chevron_left),
                   onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const DailyRewardPage()),
+                    MaterialPageRoute(builder: (_) => const MicDailyTaskPage()),
                   ),
                 ),
               ),
