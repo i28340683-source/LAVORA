@@ -213,7 +213,6 @@ class _ProfilePageState extends State<ProfilePage> {
           final badges = Map<String, dynamic>.from(data['badges'] as Map? ?? {});
           final inviteCode = (data['inviteCode'] ?? 'غير متوفر').toString();
           final invitedCount = (data['invitedCount'] ?? 0).toString();
-          final contact = (data['email'] ?? data['phoneNumber'] ?? user.email ?? 'غير متوفر').toString();
           return ListView(
             padding: const EdgeInsets.all(16),
             children: [
@@ -376,11 +375,6 @@ class _ProfilePageState extends State<ProfilePage> {
               if (role == 'customerService' || badges['customerService'] == true)
                 const Center(child: Chip(label: Text('خدمة العملاء'))),
               const SizedBox(height: 18),
-              Card(child: ListTile(
-                leading: const Icon(Icons.alternate_email),
-                title: const Text('وسيلة التواصل'),
-                subtitle: Text(contact),
-              )),
               Card(child: ListTile(
                 leading: const Icon(Icons.info_outline),
                 title: const Text('نبذة'),
