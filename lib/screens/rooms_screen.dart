@@ -107,7 +107,9 @@ class _RoomsPageState extends State<RoomsPage> {
           actions: [
             TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('إلغاء')),
             FilledButton(onPressed: () => Navigator.pop(dialogContext, {
-              'title': controller.text.trim(), 'micCapacity': micCapacity,
+              'title': controller.text.trim(),
+              'micCapacity': micCapacity,
+              'backgroundImage': backgroundImage,
             }), child: const Text('إنشاء')),
           ],
         ),
