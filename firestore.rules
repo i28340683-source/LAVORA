@@ -62,7 +62,27 @@ service cloud.firestore {
 
     match /appAnnouncements/{announcementId} {
       allow read: if activeUser() && resource.data.published == true;
-      allow create, update, delete: if false;
+      allow create: if activeUser()
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['owner', 'superAdmin']
+        && request.resource.data.keys().hasOnly([
+          'title', 'message', 'imageUrl', 'published', 'createdBy',
+          'publishedAt', 'createdAt'
+        ])
+        && request.resource.data.title is string
+        && request.resource.data.title.size() >= 3
+        && request.resource.data.title.size() <= 100
+        && request.resource.data.message is string
+        && request.resource.data.message.size() >= 5
+        && request.resource.data.message.size() <= 2000
+        && request.resource.data.published == true
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.publishedAt == request.time
+        && request.resource.data.createdAt == request.time
+        && (request.resource.data.imageUrl == null
+          || (request.resource.data.imageUrl is string
+            && request.resource.data.imageUrl.size() <= 2048
+            && request.resource.data.imageUrl.matches('https://.*'));
+      allow update, delete: if false;
     }
     match /agencies/{agencyId} {
       allow read: if activeUser();
