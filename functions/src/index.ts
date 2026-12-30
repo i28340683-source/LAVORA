@@ -323,8 +323,9 @@ export const createRoom = onCall(async (request) => {
   const title = String(request.data?.title ?? "").trim();
   const micCapacity = Number(request.data?.micCapacity ?? 12);
   const imageUrl = String(request.data?.imageUrl ?? "").trim();
-  if (imageUrl.length > 2048 || (imageUrl && !imageUrl.startsWith("https://"))) {
-    throw new HttpsError("invalid-argument", "رابط خلفية الغرفة غير صالح.");
+  const popularImageUrl = String(request.data?.popularImageUrl ?? "").trim();
+  if ([imageUrl, popularImageUrl].some((url) => url.length > 2048 || (url && !url.startsWith("https://")))) {
+    throw new HttpsError("invalid-argument", "رابط صورة الغرفة أو صورة الشائعة غير صالح.");
   }
   if (title.length < 2 || title.length > 60) {
     throw new HttpsError("invalid-argument", "اسم الغرفة يجب أن يكون بين حرفين و60 حرفاً.");
@@ -341,7 +342,8 @@ export const createRoom = onCall(async (request) => {
     ...(imageUrl ? { imageUrl } : {}),
     hostUid: uid,
     hostName: String(user.displayName ?? "مضيف LAVORA").slice(0, 40),
-    hostPhotoUrl: String(user.popularImageUrl ?? user.photoUrl ?? ""),
+    hostPhotoUrl: popularImageUrl || String(user.popularImageUrl ?? user.photoUrl ?? ""),
+    ...(popularImageUrl ? { popularImageUrl } : {}),
     isPopular: user.isPopular === true || user.popular === true,
     status: "open",
     speakers: [uid],

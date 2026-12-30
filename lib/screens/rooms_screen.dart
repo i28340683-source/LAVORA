@@ -73,6 +73,7 @@ class _RoomsPageState extends State<RoomsPage> {
     final controller = TextEditingController();
     var micCapacity = 20;
     XFile? backgroundImage;
+    XFile? popularImage;
     final settings = await showDialog<Map<String, dynamic>>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
@@ -103,6 +104,19 @@ class _RoomsPageState extends State<RoomsPage> {
               icon: const Icon(Icons.wallpaper),
               label: Text(backgroundImage == null ? 'اختيار خلفية من المعرض' : 'تم اختيار الخلفية'),
             ),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: () async {
+                final picked = await ImagePicker().pickImage(
+                  source: ImageSource.gallery, imageQuality: 85, maxWidth: 1200,
+                );
+                if (picked != null) setDialogState(() => popularImage = picked);
+              },
+              icon: const Icon(Icons.star_rounded),
+              label: Text(popularImage == null
+                  ? 'اختيار صورة الشائعة'
+                  : 'تم اختيار صورة الشائعة'),
+            ),
           ]),
           actions: [
             TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('إلغاء')),
@@ -110,6 +124,7 @@ class _RoomsPageState extends State<RoomsPage> {
               'title': controller.text.trim(),
               'micCapacity': micCapacity,
               'backgroundImage': backgroundImage,
+              'popularImage': popularImage,
             }), child: const Text('إنشاء')),
           ],
         ),
@@ -122,6 +137,7 @@ class _RoomsPageState extends State<RoomsPage> {
     setState(() => creating = true);
     try {
       String? backgroundUrl;
+      String? popularImageUrl;
       if (backgroundImage != null) {
         final bytes = await backgroundImage!.readAsBytes();
         if (bytes.isEmpty || bytes.length > 8 * 1024 * 1024) {
@@ -134,11 +150,16 @@ class _RoomsPageState extends State<RoomsPage> {
         await storageRef.putData(bytes, SettableMetadata(contentType: contentType));
         backgroundUrl = await storageRef.getDownloadURL();
       }
+      final selectedPopularImage = settings['popularImage'] as XFile?;
+      if (selectedPopularImage != null) {
+        popularImageUrl = await _uploadRoomAsset(selectedPopularImage, 'room-popular-images');
+      }
       final result = await FirebaseFunctions.instance.httpsCallable('createRoom')
           .call(<String, dynamic>{
             'title': title.trim(),
             'micCapacity': settings['micCapacity'],
             if (backgroundUrl != null) 'imageUrl': backgroundUrl,
+            if (popularImageUrl != null) 'popularImageUrl': popularImageUrl,
           });
       final data = Map<String, dynamic>.from(result.data as Map);
       if (data['roomId'] is! String) throw StateError('Missing room ID');
