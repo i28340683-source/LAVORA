@@ -4,7 +4,7 @@
   <base href="$FLUTTER_BASE_HREF">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#1A0F05">
+  <meta name="theme-color" content="#0A0A0A">
   <meta name="description" content="LAVORA - غرف صوتية اجتماعية مباشرة">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -18,7 +18,7 @@
       z-index: 99999;
       left: 0;
       right: 0;
-      bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+      bottom: calc(86px + env(safe-area-inset-bottom, 0px));
       display: flex;
       justify-content: center;
       padding: 0 18px;
@@ -46,7 +46,7 @@
       z-index: 100000;
       left: 18px;
       right: 18px;
-      bottom: calc(145px + env(safe-area-inset-bottom, 0px));
+      bottom: calc(158px + env(safe-area-inset-bottom, 0px));
       max-width: 420px;
       margin: auto;
       padding: 14px 16px;
@@ -64,7 +64,7 @@
 <body>
   <div id="lavora-install-wrap">
     <button id="lavora-install-btn" type="button" aria-label="تثبيت LAVORA من Google Chrome">
-      تثبيت من Google Chrome
+      تثبيت لافورا ↓
     </button>
   </div>
   <div id="lavora-install-note" role="status" hidden></div>
@@ -102,7 +102,10 @@
           }
           return;
         }
-        note.textContent = 'لتثبيت LAVORA: افتح قائمة Chrome (⋮)، ثم اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية». إذا لم يظهر الخيار، افتح الرابط مباشرة في Chrome وتأكد من اتصال الإنترنت.';
+        const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+        note.textContent = isIOS
+          ? 'لتثبيت لافورا على iPhone: افتح الصفحة في Safari، اضغط زر المشاركة، ثم اختر «إضافة إلى الشاشة الرئيسية».'
+          : 'لتثبيت لافورا: افتح قائمة Chrome (⋮)، ثم اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».';
         note.hidden = false;
         window.setTimeout(() => { note.hidden = true; }, 7000);
       });
