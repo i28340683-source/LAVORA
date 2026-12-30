@@ -6,6 +6,7 @@
 enum LavoraRole {
   owner,
   superAdmin,
+  deputyAdmin,
   admin,
   bd,
   customerService,
@@ -75,6 +76,10 @@ class LavoraRolePolicy {
     LavoraRole.customerService: {
       LavoraCapability.viewSupportRequests,
     },
+    LavoraRole.manager: {
+      LavoraCapability.viewAdministration,
+      LavoraCapability.viewSupportRequests,
+    },
     LavoraRole.user: {},
   };
 
@@ -102,6 +107,13 @@ class LavoraRolePolicy {
           target == LavoraRole.user;
     }
 
+    if (actor == LavoraRole.deputyAdmin) {
+      return target == LavoraRole.bd ||
+          target == LavoraRole.customerService ||
+          target == LavoraRole.manager ||
+          target == LavoraRole.user;
+    }
+
     if (actor == LavoraRole.admin) {
       return target == LavoraRole.bd || target == LavoraRole.user;
     }
@@ -115,6 +127,8 @@ class LavoraRolePolicy {
         return 'صاحب التطبيق';
       case LavoraRole.superAdmin:
         return 'Super Admin';
+      case LavoraRole.deputyAdmin:
+        return 'نائب المدير العام';
       case LavoraRole.admin:
         return 'Admin';
       case LavoraRole.bd:
