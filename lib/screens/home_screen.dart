@@ -1,12 +1,17 @@
 import 'package:flutter/material.dart';
-import 'rooms_screen.dart';
+import 'daily_reward_screen.dart';
 import 'profile_screen.dart';
+import 'rooms_screen.dart';
+import 'wallet_screen.dart';
 
 const _lavoraBg = Color(0xFF1B0D10);
 const _lavoraGold = Color(0xFFE7BD62);
+const _lavoraMuted = Color(0xFFD9C5A4);
+const _lavoraBar = Color(0xFF28141A);
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
+
   @override
   State<HomePage> createState() => _HomePageState();
 }
@@ -14,53 +19,78 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> {
   int selectedIndex = 0;
 
+  static const _tabs = <_TabInfo>[
+    _TabInfo(label: 'الغرف', icon: Icons.headphones_rounded),
+    _TabInfo(label: 'المكافآت', icon: Icons.card_giftcard_rounded),
+    _TabInfo(label: 'المحفظة', icon: Icons.account_balance_wallet_rounded),
+    _TabInfo(label: 'أنا', icon: Icons.person_rounded),
+  ];
+
+  late final List<Widget> _pages = const [
+    RoomsPage(),
+    DailyRewardPage(),
+    WalletPage(),
+    ProfilePage(),
+  ];
+
   @override
   Widget build(BuildContext context) {
-    final pages = <Widget>[
-      const RoomsPage(),
-      const _UnavailableTab(title: 'اللحظات', icon: Icons.auto_awesome,
-        detail: 'قسم اللحظات لم يُربط بعد بخدمة نشر وتخزين حقيقية.'),
-      const _UnavailableTab(title: 'الرسائل', icon: Icons.forum_outlined,
-        detail: 'المراسلة الخاصة لم تُربط بعد بخدمة محادثات آمنة.'),
-      const ProfilePage(),
-    ];
     return Theme(
       data: Theme.of(context).copyWith(
         scaffoldBackgroundColor: _lavoraBg,
         appBarTheme: const AppBarTheme(
-          backgroundColor: _lavoraBg, foregroundColor: Color(0xFFFFF2D8),
-          elevation: 0, centerTitle: true,
+          backgroundColor: _lavoraBg,
+          foregroundColor: Color(0xFFFFF2D8),
+          elevation: 0,
+          centerTitle: true,
         ),
         colorScheme: Theme.of(context).colorScheme.copyWith(
-          primary: _lavoraGold, secondary: _lavoraGold,
+          primary: _lavoraGold,
+          secondary: _lavoraGold,
           surface: const Color(0xFF2B151B),
           onSurface: const Color(0xFFFFF2D8),
         ),
       ),
       child: Scaffold(
-        body: IndexedStack(index: selectedIndex, children: pages),
+        body: IndexedStack(index: selectedIndex, children: _pages),
         extendBody: true,
         bottomNavigationBar: SafeArea(
-          minimum: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+          top: false,
+          minimum: const EdgeInsets.fromLTRB(14, 0, 14, 10),
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 9),
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 7),
             decoration: BoxDecoration(
-              color: const Color(0xFF28141A),
-              borderRadius: BorderRadius.circular(28),
-              border: Border.all(color: _lavoraGold.withOpacity(.75), width: 1.2),
-              boxShadow: [BoxShadow(color: Colors.black.withOpacity(.35),
-                blurRadius: 18, offset: const Offset(0, 7))],
+              color: _lavoraBar,
+              borderRadius: BorderRadius.circular(25),
+              border: Border.all(color: _lavoraGold.withOpacity(.55), width: 1),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(.32),
+                  blurRadius: 18,
+                  offset: const Offset(0, 6),
+                ),
+              ],
             ),
-            child: Row(children: [
-              _NavItem(icon: Icons.meeting_room_outlined, label: 'الغرف',
-                selected: selectedIndex == 0, onTap: () => setState(() => selectedIndex = 0)),
-              _NavItem(icon: Icons.auto_awesome_outlined, label: 'اللحظات',
-                selected: selectedIndex == 1, onTap: () => setState(() => selectedIndex = 1)),
-              _NavItem(icon: Icons.chat_bubble_outline, label: 'الرسائل',
-                selected: selectedIndex == 2, onTap: () => setState(() => selectedIndex = 2)),
-              _NavItem(icon: Icons.person_outline, label: 'أنا',
-                selected: selectedIndex == 3, onTap: () => setState(() => selectedIndex = 3)),
-            ]),
+            child: Directionality(
+              textDirection: TextDirection.rtl,
+              child: Row(
+                children: List.generate(_tabs.length, (index) {
+                  final tab = _tabs[index];
+                  return Expanded(
+                    child: _NavItem(
+                      key: ValueKey('lavora-tab-$index'),
+                      info: tab,
+                      selected: selectedIndex == index,
+                      onTap: () {
+                        if (selectedIndex != index) {
+                          setState(() => selectedIndex = index);
+                        }
+                      },
+                    ),
+                  );
+                }),
+              ),
+            ),
           ),
         ),
       ),
@@ -68,52 +98,84 @@ class _HomePageState extends State<HomePage> {
   }
 }
 
-class _NavItem extends StatelessWidget {
-  const _NavItem({required this.icon, required this.label, required this.selected, required this.onTap});
-  final IconData icon;
+class _TabInfo {
+  const _TabInfo({required this.label, required this.icon});
+
   final String label;
-  final bool selected;
-  final VoidCallback onTap;
-  @override
-  Widget build(BuildContext context) => Expanded(
-    child: InkWell(
-      borderRadius: BorderRadius.circular(20), onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 3),
-        decoration: BoxDecoration(
-          color: selected ? _lavoraGold : Colors.transparent,
-          borderRadius: BorderRadius.circular(18),
-        ),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Icon(icon, size: 21, color: selected ? const Color(0xFF321720) : const Color(0xFFD9C5A4)),
-          const SizedBox(height: 3),
-          Text(label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700,
-            color: selected ? const Color(0xFF321720) : const Color(0xFFD9C5A4))),
-        ]),
-      ),
-    ),
-  );
+  final IconData icon;
 }
 
-class _UnavailableTab extends StatelessWidget {
-  const _UnavailableTab({required this.title, required this.icon, required this.detail});
-  final String title;
-  final IconData icon;
-  final String detail;
+class _NavItem extends StatelessWidget {
+  const _NavItem({
+    super.key,
+    required this.info,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final _TabInfo info;
+  final bool selected;
+  final VoidCallback onTap;
+
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text('$title • LAVORA')),
-    body: Center(child: Padding(
-      padding: const EdgeInsets.all(28),
-      child: Column(mainAxisSize: MainAxisSize.min, children: [
-        Icon(icon, size: 64, color: _lavoraGold),
-        const SizedBox(height: 18),
-        Text(title, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
-        const SizedBox(height: 10),
-        Text(detail, textAlign: TextAlign.center,
-          style: const TextStyle(color: Color(0xFFD9C5A4), height: 1.5)),
-      ]),
-    )),
-  );
+  Widget build(BuildContext context) {
+    final foreground =
+        selected ? const Color(0xFF321720) : _lavoraMuted;
+
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: info.label,
+      child: Tooltip(
+        message: info.label,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(19),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 220),
+              curve: Curves.easeOutCubic,
+              constraints: const BoxConstraints(minHeight: 56),
+              padding: const EdgeInsets.symmetric(
+                vertical: 7,
+                horizontal: 3,
+              ),
+              decoration: BoxDecoration(
+                color: selected ? _lavoraGold : Colors.transparent,
+                borderRadius: BorderRadius.circular(18),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  AnimatedScale(
+                    scale: selected ? 1.08 : 1,
+                    duration: const Duration(milliseconds: 180),
+                    child: Icon(
+                      info.icon,
+                      size: 22,
+                      color: foreground,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    info.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11,
+                      height: 1.2,
+                      fontWeight:
+                          selected ? FontWeight.w900 : FontWeight.w600,
+                      color: foreground,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
