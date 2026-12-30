@@ -135,13 +135,13 @@ class _NavItem extends StatelessWidget {
           color: Colors.transparent,
           child: InkWell(
             onTap: onTap,
-            borderRadius: BorderRadius.circular(19),
+            borderRadius: BorderRadius.circular(16),
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 220),
               curve: Curves.easeOutCubic,
-              constraints: const BoxConstraints(minHeight: 56),
+              constraints: const BoxConstraints(minHeight: 50),
               padding: const EdgeInsets.symmetric(
-                vertical: 7,
+                vertical: 5,
                 horizontal: 3,
               ),
               decoration: BoxDecoration(
@@ -156,7 +156,7 @@ class _NavItem extends StatelessWidget {
                     duration: const Duration(milliseconds: 180),
                     child: Icon(
                       info.icon,
-                      size: 22,
+                      size: 19,
                       color: foreground,
                     ),
                   ),
@@ -166,8 +166,8 @@ class _NavItem extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 11,
-                      height: 1.2,
+                      fontSize: 10,
+                      height: 1.15,
                       fontWeight:
                           selected ? FontWeight.w900 : FontWeight.w600,
                       color: foreground,
