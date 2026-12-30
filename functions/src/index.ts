@@ -27,6 +27,34 @@ async function requireActiveUser(uid: string) {
 
 
 
+export const publishAppAnnouncement = onCall(async (request) => {
+  const actorUid = requireUid(request);
+  const actor = await requireActiveUser(actorUid);
+  if (!["owner", "superAdmin"].includes(String(actor.role))) {
+    throw new HttpsError("permission-denied", "نشر إعلانات تحديث LAVORA متاح لصاحب التطبيق وSuper Admin فقط.");
+  }
+  const title = String(request.data?.title ?? "").trim();
+  const message = String(request.data?.message ?? "").trim();
+  const imageUrl = String(request.data?.imageUrl ?? "").trim();
+  if (title.length < 3 || title.length > 100 || message.length < 5 || message.length > 2000 ||
+      imageUrl.length > 2048 || (imageUrl && !imageUrl.startsWith("https://"))) {
+    throw new HttpsError("invalid-argument", "عنوان الإعلان أو نصه أو رابط صورته غير صالح.");
+  }
+  const announcementRef = db.collection("appAnnouncements").doc();
+  await announcementRef.create({
+    title, message, imageUrl: imageUrl || null,
+    published: true, createdBy: actorUid,
+    publishedAt: FieldValue.serverTimestamp(),
+    createdAt: FieldValue.serverTimestamp()
+  });
+  await db.collection("adminAuditLogs").add({
+    action: "app_announcement_published", actorUid,
+    announcementId: announcementRef.id, title,
+    createdAt: FieldValue.serverTimestamp()
+  });
+  return { success: true, announcementId: announcementRef.id };
+});
+
 export const completeRegistration = onCall(async (request) => {
   const uid = requireUid(request);
   const authEmail = request.auth?.token.email;
