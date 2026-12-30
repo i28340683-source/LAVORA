@@ -714,7 +714,7 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
     final progress = (micRewardSeconds / target).clamp(0.0, 1.0);
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(9),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
             const Icon(Icons.task_alt, color: Colors.amber),
@@ -723,11 +723,11 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
               style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16))),
             Text(micRewardClaimed ? 'مكتملة' : '${(progress * 100).round()}%'),
           ]),
-          const SizedBox(height: 10),
-          const Text('شغّل المايك لمدة ساعتين اليوم'),
-          const SizedBox(height: 8),
-          LinearProgressIndicator(value: progress, minHeight: 9),
-          const SizedBox(height: 8),
+          const SizedBox(height: 5),
+          const Text('شغّل المايك لمدة ساعتين اليوم', style: TextStyle(fontSize: 11)),
+          const SizedBox(height: 5),
+          LinearProgressIndicator(value: progress, minHeight: 6),
+          const SizedBox(height: 5),
           Row(children: [
             Expanded(child: Text(micRewardClaimed
                 ? 'أنجزت المهمة اليوم!'
@@ -977,7 +977,10 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
         ) : null,
       ),
       child: CustomPaint(
-        painter: roomBackgroundUrl.isEmpty ? _SupportOfficePainter() : null,
+        painter: roomBackgroundUrl.isEmpty &&
+                displayTitle.contains('خدمة العملاء')
+            ? _SupportOfficePainter()
+            : null,
         child: minimized
       ? Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
           const Icon(Icons.graphic_eq, size: 44, color: Colors.amber),
@@ -991,40 +994,57 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
         ]))
       : ListView(padding: const EdgeInsets.all(14), children: [
         const Icon(Icons.graphic_eq, size: 42, color: Colors.amber), const SizedBox(height: 8),
-        if (widget.isHost) ...[_hostDailyMicTask(), const SizedBox(height: 12)],
-        Text(displayTitle, style: Theme.of(context).textTheme.headlineSmall),
-        if (widget.isHost)
-          Align(alignment: Alignment.centerLeft, child: Tooltip(
-            message: 'صورة الشائعة وإعدادات الغرفة',
-            child: InkWell(
-              onTap: _openRoomSettings,
-              customBorder: const CircleBorder(),
-              child: Stack(clipBehavior: Clip.none, children: [
-                Container(
-                  padding: const EdgeInsets.all(2),
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(color: const Color(0xFFFFD987), width: 2),
-                    boxShadow: [BoxShadow(color: const Color(0xFFFFD987).withOpacity(.25), blurRadius: 12)],
-                  ),
-                  child: CircleAvatar(
-                    radius: 19,
-                    backgroundColor: const Color(0xFF4A237A),
-                    backgroundImage: popularImageUrl.isNotEmpty ? CachedNetworkImageProvider(popularImageUrl, maxWidth: 120, maxHeight: 120) : null,
-                    child: popularImageUrl.isEmpty ? const Icon(Icons.stars_rounded, color: Color(0xFFFFD987), size: 22) : null,
+        if (widget.isHost) ...[_hostDailyMicTask(), const SizedBox(height: 7)],
+        StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+          stream: FirebaseFirestore.instance.collection('rooms').doc(widget.roomId).snapshots(),
+          builder: (context, roomSnapshot) {
+            final roomData = roomSnapshot.data?.data() ?? {};
+            final sharedPopularUrl = (roomData['hostPhotoUrl'] ?? roomData['popularImageUrl'] ?? popularImageUrl).toString();
+            return Row(
+              textDirection: TextDirection.rtl,
+              children: [
+                InkWell(
+                  onTap: widget.isHost ? _openRoomSettings : null,
+                  borderRadius: BorderRadius.circular(24),
+                  child: Container(
+                    padding: const EdgeInsets.all(2),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(color: const Color(0xFFFFD987), width: 2),
+                    ),
+                    child: CircleAvatar(
+                      radius: 21,
+                      backgroundColor: const Color(0xFF4A237A),
+                      backgroundImage: sharedPopularUrl.isNotEmpty
+                          ? CachedNetworkImageProvider(sharedPopularUrl, maxWidth: 120, maxHeight: 120)
+                          : null,
+                      child: sharedPopularUrl.isEmpty
+                          ? const Icon(Icons.stars_rounded, color: Color(0xFFFFD987), size: 22)
+                          : null,
+                    ),
                   ),
                 ),
-                Positioned(bottom: -2, right: -3, child: Container(
-                  padding: const EdgeInsets.all(3),
-                  decoration: const BoxDecoration(color: Color(0xFFE7BD62), shape: BoxShape.circle),
-                  child: const Icon(Icons.settings, size: 10, color: Color(0xFF10231F)),
-                )),
-              ]),
-            ),
-          )),
-
-        const SizedBox(height: 8), Text(widget.isHost ? 'أنت مضيف الغرفة' : 'أنت مستمع في الغرفة'),
-        const SizedBox(height: 16),
+                const SizedBox(width: 9),
+                Expanded(
+                  child: Text(displayTitle,
+                    maxLines: 1, overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                ),
+                if (widget.isHost)
+                  IconButton(
+                    tooltip: 'إعدادات مجانية: تغيير الخلفية والصورة',
+                    visualDensity: VisualDensity.compact,
+                    onPressed: _openRoomSettings,
+                    icon: const Icon(Icons.tune, color: Color(0xFFFFD987)),
+                  ),
+              ],
+            );
+          },
+        ),
+        const SizedBox(height: 6),
+        Text(widget.isHost ? 'أنت مضيف الغرفة' : 'أنت مستمع في الغرفة',
+          style: const TextStyle(fontSize: 11, color: Colors.white70)),
+        const SizedBox(height: 7),
         StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
           stream: FirebaseFirestore.instance.collection('rooms').doc(widget.roomId).snapshots(),
           builder: (context, snapshot) {
@@ -1047,7 +1067,7 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
                       ),
                   ]),
                   GridView.count(
-                    crossAxisCount: 5,
+                    crossAxisCount: 6,
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
                     mainAxisSpacing: 4,
