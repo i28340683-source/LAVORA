@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
+import 'package:firebase_storage/firebase_storage.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -45,6 +47,7 @@ class _RoomsPageState extends State<RoomsPage> {
   Future<void> createRoom() async {
     final controller = TextEditingController();
     var micCapacity = 12;
+    XFile? backgroundImage;
     final settings = await showDialog<Map<String, dynamic>>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
@@ -64,6 +67,17 @@ class _RoomsPageState extends State<RoomsPage> {
                 if (value != null) setDialogState(() => micCapacity = value);
               },
             ),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: () async {
+                final picked = await ImagePicker().pickImage(
+                  source: ImageSource.gallery, imageQuality: 85, maxWidth: 1600,
+                );
+                if (picked != null) setDialogState(() => backgroundImage = picked);
+              },
+              icon: const Icon(Icons.wallpaper),
+              label: Text(backgroundImage == null ? 'اختيار خلفية من المعرض' : 'تم اختيار الخلفية'),
+            ),
           ]),
           actions: [
             TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('إلغاء')),
@@ -80,10 +94,24 @@ class _RoomsPageState extends State<RoomsPage> {
     if (title.length < 2) return;
     setState(() => creating = true);
     try {
+      String? backgroundUrl;
+      if (backgroundImage != null) {
+        final bytes = await backgroundImage!.readAsBytes();
+        if (bytes.isEmpty || bytes.length > 8 * 1024 * 1024) {
+          throw StateError('حجم خلفية الغرفة يجب ألا يتجاوز 8 ميغابايت.');
+        }
+        final extension = backgroundImage!.name.toLowerCase().split('.').last;
+        final contentType = extension == 'png' ? 'image/png' : extension == 'webp' ? 'image/webp' : 'image/jpeg';
+        final storageRef = FirebaseStorage.instance.ref()
+            .child('room-backgrounds/${FirebaseAuth.instance.currentUser!.uid}/${const Uuid().v4()}');
+        await storageRef.putData(bytes, SettableMetadata(contentType: contentType));
+        backgroundUrl = await storageRef.getDownloadURL();
+      }
       final result = await FirebaseFunctions.instance.httpsCallable('createRoom')
           .call(<String, dynamic>{
             'title': title.trim(),
             'micCapacity': settings['micCapacity'],
+            if (backgroundUrl != null) 'imageUrl': backgroundUrl,
           });
       final data = Map<String, dynamic>.from(result.data as Map);
       if (data['roomId'] is! String) throw StateError('Missing room ID');
