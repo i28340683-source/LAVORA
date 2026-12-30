@@ -40,7 +40,7 @@ class _DailyRewardPageState extends State<DailyRewardPage> {
 
   String rewardLabel(Map<String, dynamic> item) {
     switch (item['type']) {
-      case 'coins': return '${item['amount'] ?? 0} كوينز';
+      case 'coins': return '${item['amount'] ?? 5000} كوينز';
       case 'frame': return 'إطار للصورة الشخصية';
       case 'entrance': return 'دخولية مميزة';
       default: return 'مكافأة يومية';
@@ -99,7 +99,7 @@ class _DailyRewardPageState extends State<DailyRewardPage> {
               const SizedBox(height: 8),
               Text('سلسلة تسجيلك: $streak يوم'),
               const SizedBox(height: 18),
-              Text('مكافأتك التالية: ${rewardLabel(reward)}', style: const TextStyle(fontSize: 17)),
+              const Text('مكافأتك اليومية: 5,000 كوينز', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
               const SizedBox(height: 18),
               SizedBox(width: double.infinity, child: FilledButton.icon(
                 onPressed: claimedToday || claiming ? null : claim,
@@ -117,7 +117,7 @@ class _DailyRewardPageState extends State<DailyRewardPage> {
               ? {'type': 'entrance'}
               : day == 7
                 ? {'type': 'frame'}
-                : {'type': 'coins', 'amount': day == 5 ? 25 : day * 5};
+                : {'type': 'coins', 'amount': 5000};
             final label = rewardLabel(item);
             final done = claimedToday ? day <= ((streak - 1) % 7) + 1 : day < ((nextStreak - 1) % 7) + 1;
             return Card(child: ListTile(
@@ -133,7 +133,7 @@ class _DailyRewardPageState extends State<DailyRewardPage> {
             ));
           }),
           const SizedBox(height: 10),
-          const Text('تُحتسب الأيام حسب توقيت UTC. لا يمكن استلام مكافأة اليوم أكثر من مرة.'),
+          const Text('تحصل على 5,000 كوينز كل يوم عند تسجيل الدخول واستلام المكافأة. يمكن الاستلام مرة واحدة يومياً.'),
         ]),
   );
 }
