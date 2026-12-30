@@ -23,6 +23,44 @@ class _LoginScreenState extends State<LoginScreen> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
   }
 
+  Future<UserCredential> _signInWithNetworkRetry({
+    required String email,
+    required String password,
+  }) async {
+    for (var attempt = 0; ; attempt++) {
+      try {
+        return await FirebaseAuth.instance.signInWithEmailAndPassword(
+          email: email,
+          password: password,
+        );
+      } on FirebaseAuthException catch (error) {
+        if (error.code != 'network-request-failed' || attempt >= 2) rethrow;
+        await Future<void>.delayed(Duration(milliseconds: 700 * (attempt + 1)));
+      }
+    }
+  }
+
+  Future<DocumentSnapshot<Map<String, dynamic>>> _loadProfileWithNetworkRetry(
+    String uid,
+  ) async {
+    for (var attempt = 0; ; attempt++) {
+      try {
+        return await FirebaseFirestore.instance
+            .collection('users')
+            .doc(uid)
+            .get();
+      } on FirebaseException catch (error) {
+        if (error.code != 'unavailable' || attempt >= 2) rethrow;
+        try {
+          await FirebaseFirestore.instance.enableNetwork();
+        } catch (_) {
+          // The next read will report the original connection failure if still offline.
+        }
+        await Future<void>.delayed(Duration(milliseconds: 700 * (attempt + 1)));
+      }
+    }
+  }
+
   Future<void> login() async {
     if (!widget.firebaseReady) {
       showMessage('ربط Firebase غير مكتمل بعد. لا يمكن تسجيل الدخول حالياً.');
@@ -37,7 +75,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
     setState(() => loading = true);
     try {
-      final credential = await FirebaseAuth.instance.signInWithEmailAndPassword(
+      final credential = await _signInWithNetworkRetry(
         email: email,
         password: password,
       );
@@ -46,10 +84,7 @@ class _LoginScreenState extends State<LoginScreen> {
         throw StateError('لم يتم إرجاع حساب المستخدم بعد تسجيل الدخول.');
       }
 
-      final profile = await FirebaseFirestore.instance
-          .collection('users')
-          .doc(user.uid)
-          .get();
+      final profile = await _loadProfileWithNetworkRetry(user.uid);
 
       if (!mounted) return;
       if (!profile.exists) {
@@ -76,7 +111,11 @@ class _LoginScreenState extends State<LoginScreen> {
         MaterialPageRoute(builder: (_) => const HomePage()),
       );
     } on FirebaseAuthException catch (e) {
-      showMessage(e.message ?? ('تعذر تسجيل الدخول: ' + e.code));
+      if (e.code == 'network-request-failed') {
+        showMessage('تعذر الاتصال بخدمة تسجيل الدخول. تحقق من اتصال الإنترنت وحاول مجدداً.');
+      } else {
+        showMessage(e.message ?? ('تعذر تسجيل الدخول: ' + e.code));
+      }
     } on FirebaseException catch (e) {
       debugPrint('LAVORA login profile error: ${e.plugin}/${e.code} - ${e.message}');
       final message = switch (e.code) {
