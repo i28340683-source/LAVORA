@@ -8,9 +8,9 @@ external projects below are created and configured.
 
 The Firebase project currently selected for LAVORA is:
 
-- Project ID: `circular-byway-34flp`
-- Project number: `1008627207969`
-- Existing Firebase web app ID: `1:1008627207969:web:521ac57362a299e682b860`
+- Project ID: `lavora-2b4b8`
+- Project number: `704382458111`
+- Existing Firebase web app ID: `1:704382458111:web:521ac57362a299e682b860`
 - Android application package to register: `com.lavora.lavora`
 
 Do not use the older project ID `lavora-2b4b8` when configuring this selected
@@ -19,7 +19,7 @@ platform configuration consistently.
 
 ### Register Android
 
-1. Open Firebase Console and select project `circular-byway-34flp`.
+1. Open Firebase Console and select project `lavora-2b4b8`.
 2. Open Project settings -> Your apps -> Add app -> Android.
 3. Enter the exact Android package name: `com.lavora.lavora`.
 4. Download `google-services.json` and place it at
@@ -31,9 +31,9 @@ platform configuration consistently.
 ### Configure FlutterFire
 
 1. Install FlutterFire CLI and run `flutterfire configure` from the Flutter project root.
-2. Select project `circular-byway-34flp` and the registered Android app.
-3. Include Web only if configuring the Flutter web build. The existing web app ID is
-   `1:1008627207969:web:521ac57362a299e682b860`.
+2. Select project `lavora-2b4b8` and the registered Android app.
+3. Include Web only if configuring the Flutter web build. The registered web app ID is
+   `1:704382458111:web:1cae7a4ef004d15aec14ca`.
 4. Commit the generated `lib/firebase_options.dart`; it contains public client
    configuration, not server credentials.
 5. Initialize Firebase in `lib/main.dart` using
@@ -99,7 +99,9 @@ These are code-level implementations only. Each Firebase-backed feature remains 
 
 ## 4.1 Still required before production
 
-- Generate and add the real `lib/firebase_options.dart` using FlutterFire CLI, plus the correct Android/iOS platform configuration files.
+- The Web and Android Firebase client configurations are registered in
+  `lib/firebase_options.dart` and `android/app/google-services.json`.
+  Add the correct iOS configuration file only when an iOS app is registered.
 - Enable the required Firebase Authentication providers, create Firestore and Storage, and deploy the repository rules and indexes.
 - Deploy Cloud Functions and configure the three LiveKit secrets. Test microphone permissions, speaker promotion and room reconnection on real Android and iOS devices.
 - Integrate a real payment provider for coin top-ups and cash withdrawals. Provider webhooks must verify every payment and payout on the server before balances change.
