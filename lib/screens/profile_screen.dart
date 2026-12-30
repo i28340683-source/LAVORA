@@ -249,6 +249,8 @@ class _ProfilePageState extends State<ProfilePage> {
           final role = (data['role'] ?? 'user').toString();
           final badges = Map<String, dynamic>.from(data['badges'] as Map? ?? {});
           final inviteCode = (data['inviteCode'] ?? 'غير متوفر').toString();
+           final country = _profileCountryLabels[(data['countryCode'] ?? '').toString()];
+           final age = (data['age'] as num?)?.toInt();
           final invitedCount = (data['invitedCount'] ?? 0).toString();
           return ListView(
             padding: const EdgeInsets.all(16),
@@ -346,6 +348,15 @@ class _ProfilePageState extends State<ProfilePage> {
                 ),
               ]),
               const SizedBox(height: 4),
+               if (country != null || age != null)
+                 Wrap(alignment: WrapAlignment.center, spacing: 8, children: [
+                   if (country != null)
+                     Chip(avatar: Text(country['flag']!, style: const TextStyle(fontSize: 17)),
+                       label: Text('#${country['name']}')),
+                   if (age != null && age >= 0)
+                     Chip(avatar: const Icon(Icons.cake_outlined, size: 16),
+                       label: Text('$age سنة')),
+                 ]),
               Center(child: Text(username, style: const TextStyle(color: Color(0xFFD9C5A4)))),
               const SizedBox(height: 5),
               Center(child: Text('UID: $publicUid', style: const TextStyle(fontSize: 12, color: Color(0xFFE7BD62)))),
