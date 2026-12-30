@@ -141,7 +141,7 @@ class _RoomsPageState extends State<RoomsPage> {
       if (data['roomId'] is! String) throw StateError('Missing room ID');
       final hostUid = FirebaseAuth.instance.currentUser?.uid;
       if (hostUid != null) {
-        await joinRoom(data['roomId'] as String, title.trim(), hostUid);
+        await joinRoom(data['roomId'] as String, title.trim(), hostUid, imageUrl: backgroundUrl ?? '');
       } else {
         message('تم إنشاء الغرفة. سجّل الدخول للدخول إليها.');
       }
@@ -154,7 +154,7 @@ class _RoomsPageState extends State<RoomsPage> {
     }
   }
 
-  Future<void> joinRoom(String roomId, String title, String hostUid) async {
+  Future<void> joinRoom(String roomId, String title, String hostUid, {String imageUrl = ''}) async {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) { message('سجّل الدخول أولاً.'); return; }
     Room? liveRoom;
@@ -171,7 +171,7 @@ class _RoomsPageState extends State<RoomsPage> {
       if (!mounted) { await liveRoom.disconnect(); return; }
       await Navigator.push(context, MaterialPageRoute(builder: (_) => _LiveRoomPage(
         room: liveRoom!, roomId: roomId, title: title, isHost: hostUid == user.uid,
-        canPublish: canPublish,
+        canPublish: canPublish, imageUrl: imageUrl,
         onClose: hostUid == user.uid ? () => closeRoom(roomId) : null,
       )));
     } on FirebaseFunctionsException catch (e) {
@@ -335,7 +335,7 @@ class _RoomsPageState extends State<RoomsPage> {
                   clipBehavior: Clip.antiAlias,
                   margin: const EdgeInsets.only(bottom: 12),
                   child: InkWell(
-                    onTap: () => joinRoom(doc.id, title, hostUid),
+                    onTap: () => joinRoom(doc.id, title, hostUid, imageUrl: imageUrl),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       SizedBox(height: 112, width: double.infinity,
                         child: Stack(fit: StackFit.expand, children: [
@@ -449,12 +449,13 @@ class _RoomArtwork extends StatelessWidget {
 
 class _LiveRoomPage extends StatefulWidget {
   const _LiveRoomPage({required this.room, required this.roomId, required this.title, required this.isHost,
-    required this.canPublish, required this.onClose});
+    required this.canPublish, required this.onClose, this.imageUrl = ''});
   final Room room;
   final String roomId;
   final String title;
   final bool isHost;
   final bool canPublish;
+  final String imageUrl;
   final Future<void> Function()? onClose;
   @override
   State<_LiveRoomPage> createState() => _LiveRoomPageState();
@@ -747,7 +748,15 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
           ),
       ],
     ),
-    body: minimized
+    body: Container(
+      decoration: BoxDecoration(
+        color: const Color(0xFF211018),
+        image: widget.imageUrl.isNotEmpty ? DecorationImage(
+          image: NetworkImage(widget.imageUrl), fit: BoxFit.cover,
+          colorFilter: ColorFilter.mode(Colors.black.withOpacity(.48), BlendMode.darken),
+        ) : null,
+      ),
+      child: minimized
       ? Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
           const Icon(Icons.graphic_eq, size: 44, color: Colors.amber),
           const SizedBox(height: 8),
@@ -843,5 +852,6 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
             child: const Text('إغلاق الغرفة نهائياً')),
         ],
       ]),
+    ),
   );
 }
