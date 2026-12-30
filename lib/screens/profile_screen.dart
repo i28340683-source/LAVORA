@@ -301,7 +301,7 @@ class _ProfilePageState extends State<ProfilePage> {
                         backgroundColor: const Color(0xFF392616),
                         backgroundImage: photoUrl.isNotEmpty ? NetworkImage(photoUrl) : null,
                         child: photoUrl.isEmpty
-                            ? const Icon(Icons.person, size: 44, color: Colors.white)
+                            ? const Icon(Icons.person, size: 26, color: Colors.white)
                             : null,
                       )),
                       Positioned(
