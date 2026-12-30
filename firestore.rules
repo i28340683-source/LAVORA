@@ -25,7 +25,8 @@ service cloud.firestore {
           || request.auth.token.phone_number is string)
         && request.resource.data.keys().hasOnly([
           'uid', 'role', 'accountStatus',
-          'createdAt', 'inviteCode', 'invitedCount', 'invitationRewards'
+          'createdAt', 'inviteCode', 'invitedCount', 'invitationRewards',
+          'displayName', 'countryCode', 'birthDate', 'age', 'photoUrl'
         ])
         && request.resource.data.uid == uid
         && request.resource.data.role == 'user'
@@ -34,12 +35,42 @@ service cloud.firestore {
         && request.resource.data.inviteCode == 'LAV-' + uid.upper()
         && request.resource.data.invitedCount == 0
         && request.resource.data.invitationRewards == 0
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() >= 2
+        && request.resource.data.displayName.size() <= 40
+        && request.resource.data.countryCode is string
+        && request.resource.data.birthDate is string
+        && request.resource.data.age is int
+        && request.resource.data.age >= 0
+        && request.resource.data.age <= 120
+        && (!('photoUrl' in request.resource.data) ||
+          (request.resource.data.photoUrl is string &&
+           request.resource.data.photoUrl.matches('https://.*')))
         && (request.auth.token.email_verified == true
           || request.auth.token.phone_number is string);
       allow update: if signedIn() && request.auth.uid == uid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-          'displayName', 'photoUrl', 'popularImageUrl', 'bio'
+          'displayName', 'photoUrl', 'popularImageUrl', 'bio', 'countryCode', 'birthDate', 'age'
         ]);
+      allow delete: if false;
+    }
+
+    match /publicProfiles/{uid} {
+      allow read: if activeUser();
+      allow create, update: if activeUser()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly([
+          'uid', 'displayName', 'photoUrl', 'countryCode', 'age', 'updatedAt'
+        ])
+        && request.resource.data.uid == uid
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() >= 2
+        && request.resource.data.displayName.size() <= 40
+        && request.resource.data.countryCode is string
+        && request.resource.data.age is int
+        && request.resource.data.age >= 0
+        && request.resource.data.age <= 120
+        && request.resource.data.updatedAt == request.time;
       allow delete: if false;
     }
 
