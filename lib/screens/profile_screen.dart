@@ -197,8 +197,8 @@ class _ProfilePageState extends State<ProfilePage> {
           if (data == null) {
             return const Center(child: Text('لم يتم إنشاء ملف لهذا الحساب بعد.'));
           }
-          final displayName = (data['displayName'] ?? 'managerayman').toString();
-          final username = (data['username'] ?? '@ayman').toString();
+          final displayName = (data['displayName'] ?? user.displayName ?? user.email?.split('@').first ?? 'عضو لافورا').toString();
+          final username = (data['username'] ?? '@${user.uid.substring(0, user.uid.length > 8 ? 8 : user.uid.length)}').toString();
           final publicUid = (data['publicId'] ?? data['lavoraId'] ?? 'LAVORA-10000').toString();
           final followers = (data['followersCount'] ?? 0).toString();
           final fans = (data['fansCount'] ?? 0).toString();
@@ -226,7 +226,7 @@ class _ProfilePageState extends State<ProfilePage> {
                           border: Border.all(color: const Color(0xFFE7BD62), width: 3)),
                         child: CircleAvatar(
                         radius: 48,
-                        backgroundColor: Colors.deepPurple.shade300,
+                        backgroundColor: const Color(0xFF392616),
                         backgroundImage: photoUrl.isNotEmpty ? NetworkImage(photoUrl) : null,
                         child: photoUrl.isEmpty
                             ? const Icon(Icons.person, size: 52, color: Colors.white)
@@ -237,14 +237,14 @@ class _ProfilePageState extends State<ProfilePage> {
                         right: 0,
                         child: CircleAvatar(
                           radius: 16,
-                          backgroundColor: Colors.deepPurple,
+                          backgroundColor: const Color(0xFFE7BD62),
                           child: uploadingAvatar
                               ? const SizedBox(
                                   width: 16,
                                   height: 16,
                                   child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                                 )
-                              : const Icon(Icons.camera_alt, size: 17, color: Colors.white),
+                              : const Icon(Icons.camera_alt, size: 17, color: Color(0xFF321720)),
                         ),
                       ),
                     ],
@@ -280,8 +280,8 @@ class _ProfilePageState extends State<ProfilePage> {
               const SizedBox(height: 5),
               Center(child: Text('UID: $publicUid', style: const TextStyle(fontSize: 12, color: Color(0xFFE7BD62)))),
               const SizedBox(height: 5),
-              const Center(child: Text('مؤسس LAVORA | المدير الأعلى من لبنان',
-                style: TextStyle(fontSize: 11, color: Color(0xFFD9C5A4))),),
+              Center(child: Text(roleName(role),
+                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFFE7BD62)))),
               const SizedBox(height: 12),
               Wrap(alignment: WrapAlignment.center, spacing: 9, runSpacing: 8, children: [
                 const Chip(avatar: Icon(Icons.workspace_premium, color: Colors.white, size: 17),
