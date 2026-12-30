@@ -111,10 +111,11 @@ class _LoginScreenState extends State<LoginScreen> {
         MaterialPageRoute(builder: (_) => const HomePage()),
       );
     } on FirebaseAuthException catch (e) {
+      debugPrint('LAVORA sign-in auth error: ${e.code} - ${e.message}');
       if (e.code == 'network-request-failed') {
-        showMessage('تعذر الاتصال بخدمة تسجيل الدخول. تحقق من اتصال الإنترنت وحاول مجدداً.');
+        showMessage('تعذر الاتصال بخدمة تسجيل الدخول. تحقق من اتصال الإنترنت وحاول مجدداً. (network-request-failed)');
       } else {
-        showMessage(e.message ?? ('تعذر تسجيل الدخول: ' + e.code));
+        showMessage('تعذر تسجيل الدخول. رمز الخطأ: ${e.code}');
       }
     } on FirebaseException catch (e) {
       debugPrint('LAVORA login profile error: ${e.plugin}/${e.code} - ${e.message}');
