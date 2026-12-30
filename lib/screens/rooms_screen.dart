@@ -44,6 +44,30 @@ class _RoomsPageState extends State<RoomsPage> {
     if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(value)));
   }
 
+  Future<void> toggleFollowHost(String hostUid) async {
+    final currentUid = FirebaseAuth.instance.currentUser?.uid;
+    if (currentUid == null) { message('سجّل الدخول لمتابعة المضيفين.'); return; }
+    if (currentUid == hostUid) { message('لا يمكنك متابعة حسابك.'); return; }
+    try {
+      final result = await FirebaseFunctions.instance.httpsCallable('toggleFollowUser')
+          .call({'targetUid': hostUid});
+      final data = Map<String, dynamic>.from(result.data as Map);
+      if (!mounted) return;
+      setState(() {
+        if (data['following'] == true) {
+          followingHostUids.add(hostUid);
+        } else {
+          followingHostUids.remove(hostUid);
+        }
+      });
+      message(data['following'] == true ? 'أصبحت تتابع المضيف.' : 'تم إلغاء المتابعة.');
+    } on FirebaseFunctionsException catch (e) {
+      message(e.message ?? 'تعذرت متابعة المضيف.');
+    } catch (_) {
+      message('تعذر الاتصال بالخادم.');
+    }
+  }
+
   Future<void> createRoom() async {
     final controller = TextEditingController();
     var micCapacity = 12;
@@ -351,6 +375,15 @@ class _RoomsPageState extends State<RoomsPage> {
                             const SizedBox(height: 3),
                             Text('المضيف: $hostName', style: const TextStyle(fontSize: 12, color: Color(0xFFD9C5A4))),
                           ])),
+                          if (hostUid != FirebaseAuth.instance.currentUser?.uid)
+                            IconButton(
+                              tooltip: followingHostUids.contains(hostUid) ? 'إلغاء المتابعة' : 'متابعة المضيف',
+                              onPressed: () => toggleFollowHost(hostUid),
+                              icon: Icon(
+                                followingHostUids.contains(hostUid) ? Icons.person_remove_alt_1 : Icons.person_add_alt_1,
+                                color: const Color(0xFFE7BD62),
+                              ),
+                            ),
                           const Icon(Icons.arrow_forward_ios, size: 15, color: Color(0xFFE7BD62)),
                         ]),
                       ),
