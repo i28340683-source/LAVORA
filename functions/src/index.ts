@@ -106,14 +106,14 @@ export const validateInvitationCode = onCall(async (request) => {
 });
 
 
-type LavoraRole = "owner" | "superAdmin" | "admin" | "bd" | "customerService" | "manager" | "user";
+type LavoraRole = "owner" | "superAdmin" | "deputyAdmin" | "admin" | "bd" | "customerService" | "manager" | "user";
 
 export const setUserRole = onCall(async (request) => {
   const actorUid = requireUid(request);
   await requireActiveUser(actorUid);
   const targetUid = String(request.data?.targetUid ?? "").trim();
   const newRole = String(request.data?.role ?? "") as LavoraRole;
-  const validRoles: LavoraRole[] = ["owner", "superAdmin", "admin", "bd", "customerService", "manager", "user"];
+  const validRoles: LavoraRole[] = ["owner", "superAdmin", "deputyAdmin", "admin", "bd", "customerService", "manager", "user"];
   if (!targetUid || !validRoles.includes(newRole) || newRole === "owner") {
     throw new HttpsError("invalid-argument", "بيانات الترقية غير صالحة.");
   }
@@ -126,6 +126,7 @@ export const setUserRole = onCall(async (request) => {
   const canGrantRole =
     actorRole === "owner" ||
     (actorRole === "superAdmin" && ["admin", "bd", "customerService", "manager", "user"].includes(newRole)) ||
+    (actorRole === "deputyAdmin" && ["bd", "customerService", "manager", "user"].includes(newRole)) ||
     (actorRole === "admin" && ["bd", "user"].includes(newRole));
   if (!canGrantRole) {
     throw new HttpsError("permission-denied", "ليست لديك صلاحية منح هذه الرتبة.");
@@ -140,6 +141,7 @@ export const setUserRole = onCall(async (request) => {
       (actorRole === "owner" && oldRole !== "owner") ||
       (actorRole === "superAdmin" &&
         ["admin", "bd", "customerService", "manager", "user"].includes(oldRole)) ||
+      (actorRole === "deputyAdmin" && ["bd", "customerService", "manager", "user"].includes(oldRole)) ||
       (actorRole === "admin" && ["bd", "user"].includes(oldRole));
     if (!canManageTarget) {
       throw new HttpsError("permission-denied", "لا يمكنك تعديل رتبة هذا المستخدم أو خفض صلاحياته.");
@@ -799,7 +801,7 @@ export const assignAgencyMember = onCall(async (request) => {
   const targetUid = String(request.data?.targetUid ?? "").trim();
   const position = String(request.data?.position ?? "host");
   if (!agencyId || !targetUid || targetUid === actorUid ||
-      !["host", "manager"].includes(position)) {
+      !["host", "manager", "subManager", "moderator"].includes(position)) {
     throw new HttpsError("invalid-argument", "بيانات إضافة العضو غير صالحة.");
   }
   const agencyRef = db.collection("agencies").doc(agencyId);
@@ -813,7 +815,7 @@ export const assignAgencyMember = onCall(async (request) => {
     const isGlobalAdmin = agencyAdminRoles.includes(String(actor.role));
     const isAgencyOwner = agencySnap.data()?.ownerUid === actorUid;
     const isAgencyManager = actor.agencyId === agencyId && actor.agencyRole === "manager";
-    if (!isGlobalAdmin && !isAgencyOwner && !(isAgencyManager && position === "host")) {
+    if (!isGlobalAdmin && !isAgencyOwner && !(isAgencyManager && ["host", "moderator"].includes(position))) {
       throw new HttpsError("permission-denied", "ليست لديك صلاحية إضافة هذا العضو.");
     }
     if (!targetSnap.exists || targetSnap.data()?.accountStatus !== "active") {
@@ -1048,7 +1050,7 @@ export const removeAgencyMember = onCall(async (request) => {
     const actorIsOwner = agency.ownerUid === actorUid;
     const actorIsManager = actor.agencyId === agencyId && actor.agencyRole === "manager";
     if (!actorIsGlobalAdmin && !actorIsOwner &&
-        !(actorIsManager && target.agencyRole === "host")) {
+        !(actorIsManager && ["host", "moderator"].includes(String(target.agencyRole)))) {
       throw new HttpsError("permission-denied", "ليست لديك صلاحية إزالة هذا العضو.");
     }
     if (targetUid === String(agency.ownerUid ?? "")) {
