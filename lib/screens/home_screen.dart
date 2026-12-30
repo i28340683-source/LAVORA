@@ -3,6 +3,7 @@ import 'daily_reward_screen.dart';
 import 'profile_screen.dart';
 import 'rooms_screen.dart';
 import 'wallet_screen.dart';
+import 'more_screen.dart';
 
 const _lavoraBg = Color(0xFF1B0D10);
 const _lavoraGold = Color(0xFFE7BD62);
@@ -24,6 +25,7 @@ class _HomePageState extends State<HomePage> {
     _TabInfo(label: 'المكافآت', icon: Icons.card_giftcard_rounded),
     _TabInfo(label: 'المحفظة', icon: Icons.account_balance_wallet_rounded),
     _TabInfo(label: 'أنا', icon: Icons.person_rounded),
+    _TabInfo(label: 'المزيد', icon: Icons.grid_view_rounded),
   ];
 
   late final List<Widget> _pages = const [
@@ -31,6 +33,7 @@ class _HomePageState extends State<HomePage> {
     DailyRewardPage(),
     WalletPage(),
     ProfilePage(),
+    MorePage(),
   ];
 
   @override
