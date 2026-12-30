@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import 'admin_screen.dart';
 import 'login_screen.dart';
 import 'wallet_screen.dart';
+import 'daily_reward_screen.dart';
+import 'agencies_screen.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -215,6 +217,36 @@ class _ProfilePageState extends State<ProfilePage> {
           return ListView(
             padding: const EdgeInsets.all(20),
             children: [
+              Card(
+                color: const Color(0xFF173D30),
+                child: ListTile(
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+                  leading: const CircleAvatar(
+                    backgroundColor: Color(0xFFE7BD62),
+                    child: Icon(Icons.calendar_month, color: Color(0xFF321720)),
+                  ),
+                  title: const Text('تسجيل الدخول اليومي',
+                      style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white)),
+                  subtitle: const Text('ادخل يومياً واستلم 5,000 كوينز',
+                      style: TextStyle(color: Color(0xFFE7D7B7))),
+                  trailing: const Icon(Icons.chevron_left, color: Color(0xFFE7BD62)),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const DailyRewardPage()),
+                  ),
+                ),
+              ),
+              Card(
+                child: ListTile(
+                  leading: const Icon(Icons.task_alt, color: Color(0xFFE7BD62)),
+                  title: const Text('المهام اليومية',
+                      style: TextStyle(fontWeight: FontWeight.bold)),
+                  subtitle: const Text('تابع مهامك ومكافآتك اليومية'),
+                  trailing: const Icon(Icons.chevron_left),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const DailyRewardPage()),
+                  ),
+                ),
+              ),
               const SizedBox(height: 12),
               Center(
                 child: InkWell(
@@ -311,6 +343,15 @@ class _ProfilePageState extends State<ProfilePage> {
                   Expanded(child: _ProfileStat(label: 'الكاريزما', value: charisma)),
                 ]))),
               const SizedBox(height: 8),
+              Card(child: ListTile(
+                leading: const Icon(Icons.apartment, color: Color(0xFFE7BD62)),
+                title: const Text('الوكالات', style: TextStyle(fontWeight: FontWeight.bold)),
+                subtitle: const Text('وكالتي أو البحث عن وكالة والتقديم كمضيف'),
+                trailing: const Icon(Icons.chevron_left),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const AgenciesPage()),
+                ),
+              )),
               FilledButton.icon(onPressed: () => Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => const WalletPage())),
                 icon: const Icon(Icons.account_balance_wallet_outlined), label: const Text('المحفظة')),
@@ -361,7 +402,6 @@ class _ProfilePageState extends State<ProfilePage> {
                 icon: const Icon(Icons.edit_outlined),
                 label: Text(saving ? 'جارٍ الحفظ...' : 'تعديل الملف الشخصي'),
               ),
-              const SizedBox(height: 8),
               const SizedBox(height: 24),
               OutlinedButton.icon(
                 onPressed: signOut,
