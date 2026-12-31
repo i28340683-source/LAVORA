@@ -200,7 +200,8 @@ class _RoomPollDialogState extends State<_RoomPollDialog> {
               builder: (context, votesSnapshot) {
                 final votes = votesSnapshot.data?.docs ?? [];
                 final userId = FirebaseAuth.instance.currentUser?.uid;
-                final ownVote = userId == null ? null : votes.where((v) => v.id == userId).firstOrNull;
+                final ownVotes = userId == null ? <QueryDocumentSnapshot<Map<String, dynamic>>>[] : votes.where((v) => v.id == userId).toList();
+                final ownVote = ownVotes.isEmpty ? null : ownVotes.first;
                 final counts = List<int>.generate(options.length, (index) =>
                     votes.where((vote) => vote.data()['optionIndex'] == index).length);
                 final total = votes.length;
