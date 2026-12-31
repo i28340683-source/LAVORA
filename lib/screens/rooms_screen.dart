@@ -559,6 +559,7 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
   late String roomBackgroundUrl;
   String popularImageUrl = '';
   AudioPlayer? roomMusicPlayer;
+  StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? roomSettingsSubscription;
   String selectedSongName = '';
   bool allowEntranceEffects = true;
   bool allowGiftEffects = true;
@@ -567,6 +568,24 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
     super.initState();
     displayTitle = widget.title;
     roomBackgroundUrl = widget.imageUrl;
+    roomSettingsSubscription = FirebaseFirestore.instance
+        .collection('rooms').doc(widget.roomId).snapshots().listen((snapshot) {
+      final data = snapshot.data();
+      if (data == null || !mounted) return;
+      final nextBackground = (data['imageUrl'] ?? '').toString();
+      final nextTitle = (data['title'] ?? displayTitle).toString();
+      final nextPopular = (data['popularImageUrl'] ?? data['hostPhotoUrl'] ?? '').toString();
+      if (nextBackground != roomBackgroundUrl || nextTitle != displayTitle ||
+          nextPopular != popularImageUrl) {
+        setState(() {
+          roomBackgroundUrl = nextBackground;
+          displayTitle = nextTitle;
+          if (nextPopular.isNotEmpty) popularImageUrl = nextPopular;
+          allowEntranceEffects = data['allowEntranceEffects'] != false;
+          allowGiftEffects = data['allowGiftEffects'] != false;
+        });
+      }
+    });
     if (widget.isHost) {
       _refreshMicRewardStatus();
       _loadPopularImage();
@@ -1143,6 +1162,7 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
   }
   @override
   void dispose() {
+    roomSettingsSubscription?.cancel();
     micRewardHeartbeat?.cancel();
     unawaited(_stopMicRewardSession());
     final player = roomMusicPlayer;
