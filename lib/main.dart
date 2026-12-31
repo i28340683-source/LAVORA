@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'firebase_options.dart';
 import 'screens/login_screen.dart';
 
@@ -16,6 +17,14 @@ Future<void> main() async {
       options: DefaultFirebaseOptions.currentPlatform,
     );
     firebaseReady = true;
+    // Restore browser-session persistence without blocking the first screen.
+    if (kIsWeb) {
+      FirebaseAuth.instance
+          .setPersistence(Persistence.LOCAL)
+          .catchError((Object error) {
+        debugPrint('LAVORA auth persistence setup failed: $error');
+      });
+    }
   } on FirebaseException catch (error, stackTrace) {
     debugPrint('LAVORA Firebase initialization failed: ${error.code} - ${error.message}');
     debugPrintStack(stackTrace: stackTrace);
