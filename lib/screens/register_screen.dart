@@ -55,6 +55,10 @@ class _RegisterScreenState extends State<RegisterScreen>
   final phone = TextEditingController();
   final smsCode = TextEditingController();
   final inviteCode = TextEditingController();
+  final displayName = TextEditingController();
+  DateTime? birthDate;
+  XFile? avatarImage;
+  String countryCode = 'LB';
   bool loading = false;
   bool codeSent = false;
   String? verificationId;
@@ -86,8 +90,8 @@ class _RegisterScreenState extends State<RegisterScreen>
   int get calculatedAge {
     final date = birthDate!;
     final now = DateTime.now();
-    return now.year - date.year -
-        ((now.month < date.month || (now.month == date.month && now.day < date.day)) ? 1 : 0);
+    return (now.year - date.year -
+        ((now.month < date.month || (now.month == date.month && now.day < date.day)) ? 1 : 0)).toInt();
   }
 
   Future<void> chooseBirthDate() async {
