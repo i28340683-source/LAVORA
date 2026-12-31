@@ -190,6 +190,33 @@ jobs:
       - name: تثبيت مكتبات Flutter
         run: flutter pub get
 
+      - name: توحيد compileSdk لمكتبات Android التابعة للإضافات
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          cache = Path.home() / ".pub-cache" / "hosted" / "pub.dev"
+          changed = []
+          for package in cache.glob("*/android/build.gradle*"):
+              source = package.read_text()
+              updated = re.sub(
+                  r"(compileSdkVersion\\s+)(?:\\d+|flutter\\.compileSdkVersion)",
+                  r"\\g<1>36",
+                  source,
+              )
+              updated = re.sub(
+                  r"(compileSdk\\s*=\\s*)(?:\\d+|flutter\\.compileSdkVersion)",
+                  r"\\g<1>36",
+                  updated,
+              )
+              if updated != source:
+                  package.write_text(updated)
+                  changed.append(str(package))
+          print("Updated Android plugin compileSdk to 36:")
+          print("\\n".join(changed) if changed else "No hard-coded Flutter plugin compileSdk declarations needed changes.")
+          PY
+
       - name: إنشاء أيقونة LAVORA الأصلية لأجهزة Android
         run: |
           sudo apt-get update
