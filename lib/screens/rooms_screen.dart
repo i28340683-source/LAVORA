@@ -575,14 +575,18 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
       final nextBackground = (data['imageUrl'] ?? '').toString();
       final nextTitle = (data['title'] ?? displayTitle).toString();
       final nextPopular = (data['popularImageUrl'] ?? data['hostPhotoUrl'] ?? '').toString();
+      final nextEntranceEffects = data['allowEntranceEffects'] != false;
+      final nextGiftEffects = data['allowGiftEffects'] != false;
       if (nextBackground != roomBackgroundUrl || nextTitle != displayTitle ||
-          nextPopular != popularImageUrl) {
+          nextPopular != popularImageUrl ||
+          nextEntranceEffects != allowEntranceEffects ||
+          nextGiftEffects != allowGiftEffects) {
         setState(() {
           roomBackgroundUrl = nextBackground;
           displayTitle = nextTitle;
-          if (nextPopular.isNotEmpty) popularImageUrl = nextPopular;
-          allowEntranceEffects = data['allowEntranceEffects'] != false;
-          allowGiftEffects = data['allowGiftEffects'] != false;
+          popularImageUrl = nextPopular;
+          allowEntranceEffects = nextEntranceEffects;
+          allowGiftEffects = nextGiftEffects;
         });
       }
     });
