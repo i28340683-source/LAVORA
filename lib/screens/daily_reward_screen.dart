@@ -99,7 +99,7 @@ class _DailyRewardPageState extends State<DailyRewardPage> {
               const SizedBox(height: 8),
               Text('سلسلة تسجيلك: $streak يوم'),
               const SizedBox(height: 18),
-              const Text('مكافأتك اليومية: 5,000 كوينز', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+              Text('مكافأتك اليومية: ${rewardLabel(reward.isEmpty ? {'type': 'coins', 'amount': 5000} : reward)}', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
               const SizedBox(height: 18),
               SizedBox(width: double.infinity, child: FilledButton.icon(
                 onPressed: claimedToday || claiming ? null : claim,
@@ -113,11 +113,8 @@ class _DailyRewardPageState extends State<DailyRewardPage> {
           const SizedBox(height: 10),
           ...List.generate(7, (i) {
             final day = i + 1;
-            final item = day == 6
-              ? {'type': 'entrance'}
-              : day == 7
-                ? {'type': 'frame'}
-                : {'type': 'coins', 'amount': 5000};
+            // Keep the calendar consistent with the server reward schedule.
+            final item = {'type': 'coins', 'amount': 5000};
             final label = rewardLabel(item);
             final done = claimedToday ? day <= ((streak - 1) % 7) + 1 : day < ((nextStreak - 1) % 7) + 1;
             return Card(child: ListTile(
@@ -133,7 +130,7 @@ class _DailyRewardPageState extends State<DailyRewardPage> {
             ));
           }),
           const SizedBox(height: 10),
-          const Text('تحصل على 5,000 كوينز كل يوم عند تسجيل الدخول واستلام المكافأة. يمكن الاستلام مرة واحدة يومياً.'),
+          const Text('المكافأة المعروضة مطابقة لجدول المكافآت المعتمد من الخادم. يمكن الاستلام مرة واحدة يومياً.'),
         ]),
   );
 }
