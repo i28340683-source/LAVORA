@@ -582,6 +582,7 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
   AudioPlayer? roomMusicPlayer;
   StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? roomSettingsSubscription;
   String selectedSongName = '';
+  String currentSharedMusicUrl = '';
   bool allowEntranceEffects = true;
   bool allowGiftEffects = true;
   @override
@@ -598,6 +599,8 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
       final nextPopular = (data['popularImageUrl'] ?? data['hostPhotoUrl'] ?? '').toString();
       final nextEntranceEffects = data['allowEntranceEffects'] != false;
       final nextGiftEffects = data['allowGiftEffects'] != false;
+      final nextSongUrl = (data['sharedSongUrl'] ?? '').toString();
+      selectedSongName = (data['sharedSongName'] ?? '').toString();
       if (nextBackground != roomBackgroundUrl || nextTitle != displayTitle ||
           nextPopular != popularImageUrl ||
           nextEntranceEffects != allowEntranceEffects ||
@@ -610,10 +613,35 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
           allowGiftEffects = nextGiftEffects;
         });
       }
+      if (nextSongUrl != currentSharedMusicUrl) {
+        unawaited(_syncSharedMusic(nextSongUrl));
+      }
     });
     if (widget.isHost) {
       _refreshMicRewardStatus();
       _loadPopularImage();
+    }
+  }
+
+  Future<void> _syncSharedMusic(String url) async {
+    if (url == currentSharedMusicUrl) return;
+    currentSharedMusicUrl = url;
+    final player = roomMusicPlayer ??= AudioPlayer();
+    try {
+      if (url.isEmpty) {
+        await player.stop();
+        if (mounted) setState(() => selectedSongName = '');
+      } else {
+        await player.setUrl(url);
+        await player.play();
+      }
+    } catch (error) {
+      debugPrint('LAVORA shared room music error: $error');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('تعذر تشغيل صوت الغرفة المشترك على هذا الجهاز.')),
+        );
+      }
     }
   }
 
@@ -754,18 +782,23 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
                           );
                           if (picked == null || picked.files.isEmpty) return;
                           final file = picked.files.single;
-                          final player = roomMusicPlayer ??= AudioPlayer();
-                          if (file.path != null) {
-                            await player.setAudioSource(AudioSource.uri(Uri.file(file.path!)));
-                          } else if (file.bytes != null) {
-                            final ext = (file.extension ?? 'mp3').toLowerCase();
-                            final mime = ext == 'wav' ? 'audio/wav' : ext == 'ogg' ? 'audio/ogg' : ext == 'm4a' ? 'audio/mp4' : 'audio/mpeg';
-                            await player.setAudioSource(AudioSource.uri(Uri.dataFromBytes(file.bytes!, mimeType: mime)));
-                          } else {
-                            throw StateError('تعذر قراءة ملف الأغنية من الهاتف.');
+                          final bytes = file.bytes;
+                          if (bytes == null || bytes.isEmpty || bytes.length > 15 * 1024 * 1024) {
+                            throw StateError('تعذر قراءة الأغنية أو أن حجمها يتجاوز 15 ميغابايت.');
                           }
+                          final ext = (file.extension ?? 'mp3').toLowerCase();
+                          final mime = ext == 'wav' ? 'audio/wav' : ext == 'ogg' ? 'audio/ogg' : ext == 'm4a' ? 'audio/mp4' : ext == 'aac' ? 'audio/aac' : 'audio/mpeg';
+                          final storageRef = FirebaseStorage.instance.ref()
+                              .child('room-music/${widget.roomId}/${const Uuid().v4}.$ext');
+                          await storageRef.putData(bytes, SettableMetadata(contentType: mime));
+                          final songUrl = await storageRef.getDownloadURL();
+                          await FirebaseFunctions.instance.httpsCallable('setRoomMusic').call({
+                            'roomId': widget.roomId,
+                            'songUrl': songUrl,
+                            'songName': file.name,
+                          });
                           selectedSongName = file.name;
-                          await player.play();
+                          await _syncSharedMusic(songUrl);
                           setDialogState(() {});
                         } catch (e) {
                           if (mounted) ScaffoldMessenger.of(context).showSnackBar(
@@ -793,34 +826,28 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
                         ]),
                       ),
                     ),
-                    if (roomMusicPlayer != null) StreamBuilder<PlayerState>(
-                      stream: roomMusicPlayer!.playerStateStream,
-                      builder: (context, snap) {
-                        final playing = snap.data?.playing ?? false;
-                        return Row(children: [
-                          IconButton(
-                            tooltip: playing ? 'إيقاف مؤقت' : 'تشغيل',
-                            onPressed: () async {
-                              if (playing) { await roomMusicPlayer!.pause(); }
-                              else { await roomMusicPlayer!.play(); }
-                              setDialogState(() {});
-                            },
-                            icon: Icon(playing ? Icons.pause_circle : Icons.play_circle,
-                              color: const Color(0xFFFFD987), size: 24),
-                          ),
-                          IconButton(
-                            tooltip: 'إيقاف الأغنية',
-                            onPressed: () async {
-                              await roomMusicPlayer!.stop();
-                              setDialogState(() {});
-                            },
-                            icon: const Icon(Icons.stop_circle, color: Colors.white70, size: 23),
-                          ),
-                          const Expanded(child: Text('التشغيل على هذا الجهاز فقط حالياً',
-                            style: TextStyle(color: Colors.white70, fontSize: 10))),
-                        ]);
-                      },
-                    ),
+                    if (selectedSongName.isNotEmpty) Row(children: [
+                      IconButton(
+                        tooltip: 'إيقاف الأغنية للجميع',
+                        onPressed: () async {
+                          try {
+                            await FirebaseFunctions.instance.httpsCallable('setRoomMusic').call({
+                              'roomId': widget.roomId,
+                              'songUrl': '',
+                              'songName': '',
+                            });
+                            await _syncSharedMusic('');
+                            setDialogState(() {});
+                          } catch (error) {
+                            if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(content: Text('تعذر إيقاف الأغنية المشتركة.')));
+                          }
+                        },
+                        icon: const Icon(Icons.stop_circle, color: Colors.white70, size: 23),
+                      ),
+                      const Expanded(child: Text('الأغنية مشتركة وتُشغّل لكل الموجودين بالغرفة',
+                        style: TextStyle(color: Colors.white70, fontSize: 10))),
+                    ]),
                     const Divider(color: Color(0x55FFD987), height: 18),
                     SwitchListTile.adaptive(
                       contentPadding: EdgeInsets.zero,
