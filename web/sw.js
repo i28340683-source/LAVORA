@@ -1,4 +1,4 @@
-const CACHE_NAME = "lavora-runtime-v1";
+const CACHE_NAME = "lavora-runtime-v2";
 const OFFLINE_URLS = ["./", "./index.html", "./manifest.json"];
 
 self.addEventListener("install", (event) => {
@@ -30,6 +30,19 @@ self.addEventListener("fetch", (event) => {
     url.pathname.includes("/__/") ||
     url.pathname.includes("/api/")
   ) {
+    return;
+  }
+
+  // Never serve cached Flutter runtime code: stale bootstrap/main.dart.js files
+  // can leave GitHub Pages showing a blank screen after a deployment.
+  const runtimeCode =
+    url.pathname.endsWith(".js") ||
+    url.pathname.endsWith(".mjs") ||
+    url.pathname.endsWith(".wasm") ||
+    url.pathname.includes("/assets/");
+
+  if (runtimeCode) {
+    event.respondWith(fetch(request, { cache: "no-store" }));
     return;
   }
 
