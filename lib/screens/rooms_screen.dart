@@ -789,7 +789,7 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
                           final ext = (file.extension ?? 'mp3').toLowerCase();
                           final mime = ext == 'wav' ? 'audio/wav' : ext == 'ogg' ? 'audio/ogg' : ext == 'm4a' ? 'audio/mp4' : ext == 'aac' ? 'audio/aac' : 'audio/mpeg';
                           final storageRef = FirebaseStorage.instance.ref()
-                              .child('room-music/${widget.roomId}/${const Uuid().v4}.$ext');
+                              .child('room-music/${widget.roomId}/${Uuid().v4()}.$ext');
                           await storageRef.putData(bytes, SettableMetadata(contentType: mime));
                           final songUrl = await storageRef.getDownloadURL();
                           await FirebaseFunctions.instance.httpsCallable('setRoomMusic').call({
