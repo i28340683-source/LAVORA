@@ -9,8 +9,8 @@
     "standalone",
     "minimal-ui"
   ],
-  "background_color": "#0A0A0A",
-  "theme_color": "#0A0A0A",
+  "background_color": "#1A0F05",
+  "theme_color": "#1A0F05",
   "orientation": "portrait",
   "lang": "ar",
   "dir": "rtl",
