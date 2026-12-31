@@ -96,6 +96,43 @@ service cloud.firestore {
           && request.resource.data.createdAt == request.time;
         allow update, delete: if false;
       }
+      match /polls/{pollId} {
+        allow read: if activeUser();
+        allow create: if isRoomHost(roomId)
+          && request.resource.data.keys().hasOnly([
+            'question', 'options', 'createdBy', 'status', 'createdAt'
+          ])
+          && request.resource.data.question is string
+          && request.resource.data.question.size() >= 3
+          && request.resource.data.question.size() <= 180
+          && request.resource.data.options is list
+          && request.resource.data.options.size() >= 2
+          && request.resource.data.options.size() <= 5
+          && request.resource.data.createdBy == request.auth.uid
+          && request.resource.data.status == 'open'
+          && request.resource.data.createdAt == request.time;
+        allow update: if isRoomHost(roomId)
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['status', 'closedAt'])
+          && request.resource.data.status == 'closed'
+          && request.resource.data.closedAt == request.time;
+        allow delete: if false;
+
+        match /votes/{voterUid} {
+          allow read: if activeUser();
+          allow create: if activeUser()
+            && voterUid == request.auth.uid
+            && request.resource.data.keys().hasOnly(['uid', 'optionIndex', 'createdAt'])
+            && request.resource.data.uid == request.auth.uid
+            && request.resource.data.optionIndex is int
+            && request.resource.data.optionIndex >= 0
+            && request.resource.data.optionIndex
+              < get(/databases/$(database)/documents/rooms/$(roomId)/polls/$(pollId)).data.options.size()
+            && get(/databases/$(database)/documents/rooms/$(roomId)/polls/$(pollId)).data.status == 'open'
+            && request.resource.data.createdAt == request.time;
+          allow update, delete: if false;
+        }
+      }
     }
 
     match /appAnnouncements/{announcementId} {
