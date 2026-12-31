@@ -6,7 +6,7 @@ import 'rooms_screen.dart';
 import 'wallet_screen.dart';
 import 'more_screen.dart';
 
-const _lavoraBg = Color(0xFF090D12);
+const _lavoraBg = Color(0xFF071A16);
 const _lavoraGold = Color(0xFFE7BD62);
 const _lavoraMuted = Color(0xFFD7C7A0);
 const _lavoraBar = Color(0xFF102D28);
@@ -129,7 +129,7 @@ class _NavItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final foreground =
-        selected ? const Color(0xFF321720) : _lavoraMuted;
+        selected ? const Color(0xFF16483D) : _lavoraMuted;
 
     return Semantics(
       button: true,
