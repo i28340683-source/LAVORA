@@ -112,11 +112,18 @@ class _LoginScreenState extends State<LoginScreen> {
       );
     } on FirebaseAuthException catch (e) {
       debugPrint('LAVORA sign-in auth error: ${e.code} - ${e.message}');
-      if (e.code == 'network-request-failed') {
-        showMessage('تعذر الاتصال بخدمة تسجيل الدخول. تحقق من اتصال الإنترنت وحاول مجدداً. (network-request-failed)');
-      } else {
-        showMessage('تعذر تسجيل الدخول. رمز الخطأ: ${e.code}');
-      }
+      final authMessage = switch (e.code) {
+        'unauthorized-domain' => 'نطاق الموقع غير مسموح في Firebase. يجب اعتماد نطاق الموقع في إعدادات Firebase Authentication.',
+        'invalid-credential' || 'wrong-password' || 'user-not-found' => 'بيانات الدخول غير صحيحة أو لا يوجد حساب بهذا البريد. تأكد من البريد وكلمة المرور.',
+        'invalid-email' => 'صيغة البريد الإلكتروني غير صحيحة.',
+        'user-disabled' => 'هذا الحساب موقوف. تواصل مع خدمة العملاء.',
+        'too-many-requests' => 'محاولات كثيرة. انتظر قليلاً ثم حاول مجدداً.',
+        'operation-not-allowed' => 'تسجيل الدخول بالبريد غير مفعّل في إعدادات Firebase.',
+        'network-request-failed' => 'تعذر الاتصال بخدمة تسجيل الدخول. تحقق من الإنترنت وحاول مجدداً.',
+        'invalid-api-key' || 'app-not-authorized' => 'إعدادات ربط Firebase للموقع غير صحيحة.',
+        _ => 'تعذر تسجيل الدخول. رمز الخطأ: ${e.code}',
+      };
+      showMessage(authMessage);
     } on FirebaseException catch (e) {
       debugPrint('LAVORA login profile error: ${e.plugin}/${e.code} - ${e.message}');
       final message = switch (e.code) {
