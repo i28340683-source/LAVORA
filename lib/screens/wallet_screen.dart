@@ -120,7 +120,7 @@ class _WalletPageState extends State<WalletPage> {
                     subtitle: Text((item['createdAt'] ?? 'تاريخ غير متاح').toString()),
                     trailing: Text('${delta > 0 ? '+' : ''}$delta',
                       style: TextStyle(fontWeight: FontWeight.bold,
-                        color: delta < 0 ? Colors.redAccent : Colors.green)),
+                        color: delta < 0 ? const Color(0xFF27AE78) : Colors.green)),
                   ));
                 }),
               const SizedBox(height: 16),
