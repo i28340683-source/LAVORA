@@ -500,6 +500,29 @@ export const updateRoomSettings = onCall(async (request) => {
   return { success: true, title, roomLevel: level, moderatorUid, countryCode, countryName: roomCountryNames[countryCode], imageUrl, popularImageUrl };
 });
 
+export const sendRoomReaction = onCall(async (request) => {
+  const uid = requireUid(request);
+  await requireActiveUser(uid);
+  const roomId = String(request.data?.roomId ?? "").trim();
+  const emoji = String(request.data?.emoji ?? "");
+  const allowed = ["👏", "❤️", "😂", "🔥", "😍", "🎉", "😘", "🤩"];
+  if (!roomId || roomId.length > 128 || !allowed.includes(emoji)) {
+    throw new HttpsError("invalid-argument", "التفاعل غير صالح.");
+  }
+  const roomRef = db.collection("rooms").doc(roomId);
+  const reactionRef = roomRef.collection("reactions").doc();
+  await db.runTransaction(async (transaction) => {
+    const room = await transaction.get(roomRef);
+    if (!room.exists || room.data()?.status !== "open") {
+      throw new HttpsError("not-found", "الغرفة غير موجودة أو مغلقة.");
+    }
+    transaction.create(reactionRef, {
+      uid, emoji, createdAt: FieldValue.serverTimestamp()
+    });
+  });
+  return { success: true };
+});
+
 export const setRoomMusic = onCall(async (request) => {
   const actorUid = requireUid(request);
   const actor = await requireActiveUser(actorUid);
