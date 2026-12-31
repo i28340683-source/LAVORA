@@ -1133,9 +1133,15 @@ export const setRoomSpeaker = onCall(async (request) => {
 
 
 const lavoraGiftCatalog = [
-  { id: "rose", name: "وردة", coins: 10 },
-  { id: "heart", name: "قلب", coins: 50 },
-  { id: "diamond", name: "ماسة", coins: 100 }
+  { id: "rose", name: "وردة", coins: 10, emoji: "🌹" },
+  { id: "heart", name: "قلب", coins: 50, emoji: "❤️" },
+  { id: "coffee", name: "قهوة", coins: 80, emoji: "☕" },
+  { id: "chocolate", name: "شوكولا", coins: 120, emoji: "🍫" },
+  { id: "teddy", name: "دبدوب", coins: 250, emoji: "🧸" },
+  { id: "crown", name: "تاج", coins: 500, emoji: "👑" },
+  { id: "diamond", name: "ماسة", coins: 1000, emoji: "💎" },
+  { id: "lucky_bag", name: "كيس حظ", coins: 300, emoji: "🎁" },
+  { id: "rocket", name: "صاروخ", coins: 2500, emoji: "🚀" }
 ];
 
 export const getGiftCatalog = onCall(async (request) => {
