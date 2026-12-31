@@ -77,6 +77,27 @@ class _RoomsPageState extends State<RoomsPage> {
     if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(value)));
   }
 
+  Future<String> _uploadRoomAsset(XFile image, String folder) async {
+    final bytes = await image.readAsBytes();
+    if (bytes.isEmpty || bytes.length > 8 * 1024 * 1024) {
+      throw StateError('حجم الصورة يجب ألا يتجاوز 8 ميغابايت.');
+    }
+    final extension = image.name.toLowerCase().split('.').last;
+    final safeExtension = ['png', 'webp'].contains(extension) ? extension : 'jpg';
+    final contentType = safeExtension == 'png'
+        ? 'image/png'
+        : safeExtension == 'webp'
+            ? 'image/webp'
+            : 'image/jpeg';
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) throw StateError('سجّل الدخول أولاً.');
+    final storageRef = FirebaseStorage.instance.ref().child(
+      '$folder/$uid/${const Uuid().v4()}.$safeExtension',
+    );
+    await storageRef.putData(bytes, SettableMetadata(contentType: contentType));
+    return storageRef.getDownloadURL();
+  }
+
   Future<void> toggleFollowHost(String hostUid) async {
     final currentUid = FirebaseAuth.instance.currentUser?.uid;
     if (currentUid == null) { message('سجّل الدخول لمتابعة المضيفين.'); return; }
@@ -1365,6 +1386,7 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
             child: const Text('إغلاق الغرفة نهائياً')),
         ],
       ]),
+      ),
     ),
   );
 }
