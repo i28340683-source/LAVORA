@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
@@ -142,6 +143,72 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  Future<void> loginWithFacebook() async {
+    if (!kIsWeb) {
+      showMessage('تسجيل Facebook سيُفعّل على نسخة Android بعد إعداد تطبيق Meta الأصلي. استخدم Chrome حالياً.');
+      return;
+    }
+    if (!widget.firebaseReady) {
+      showMessage('ربط Firebase غير مكتمل بعد. لا يمكن تسجيل الدخول حالياً.');
+      return;
+    }
+
+    setState(() => loading = true);
+    try {
+      final credential = await FirebaseAuth.instance.signInWithPopup(
+        FacebookAuthProvider(),
+      );
+      final user = credential.user;
+      if (user == null) {
+        throw StateError('لم يتم إرجاع حساب Facebook بعد تسجيل الدخول.');
+      }
+
+      final profile = await _loadProfileWithNetworkRetry(user.uid);
+      if (!mounted) return;
+      if (!profile.exists) {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => RegisterScreen(
+              firebaseReady: widget.firebaseReady,
+              initialEmail: user.email ?? '',
+            ),
+          ),
+        );
+        return;
+      }
+
+      if (profile.data()?['accountStatus'] != 'active') {
+        await FirebaseAuth.instance.signOut();
+        showMessage('هذا الحساب غير نشط. يرجى التواصل مع خدمة العملاء.');
+        return;
+      }
+
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => const HomePage()),
+      );
+    } on FirebaseAuthException catch (error) {
+      debugPrint('LAVORA Facebook sign-in error: ${error.code} - ${error.message}');
+      final message = switch (error.code) {
+        'operation-not-allowed' => 'تسجيل Facebook غير مفعّل بعد في Firebase Authentication.',
+        'unauthorized-domain' => 'يجب إضافة نطاق LAVORA الحالي إلى النطاقات المسموحة في Firebase.',
+        'account-exists-with-different-credential' => 'هذا البريد مرتبط بطريقة دخول أخرى. ادخل بالطريقة الأصلية أولاً، ثم اربط Facebook من إعدادات الحساب.',
+        'popup-closed-by-user' => 'تم إغلاق نافذة Facebook قبل إكمال تسجيل الدخول.',
+        'popup-blocked' => 'Chrome منع نافذة Facebook. اسمح بالنوافذ المنبثقة ثم حاول مجدداً.',
+        'network-request-failed' => 'تعذر الاتصال. تحقق من الإنترنت وحاول مجدداً.',
+        _ => 'تعذر تسجيل الدخول عبر Facebook (${error.code}).',
+      };
+      showMessage(message);
+    } catch (error, stackTrace) {
+      debugPrint('LAVORA Facebook sign-in unexpected error: $error');
+      debugPrintStack(stackTrace: stackTrace);
+      showMessage('تعذر إكمال تسجيل الدخول عبر Facebook حالياً.');
+    } finally {
+      if (mounted) setState(() => loading = false);
+    }
+  }
+
   Future<void> resetPassword() async {
     if (!widget.firebaseReady) {
       showMessage('ربط Firebase غير مكتمل بعد.');
@@ -251,6 +318,14 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                 child: const Text('إنشاء حساب جديد'),
               ),
+              if (kIsWeb) ...[
+                const SizedBox(height: 10),
+                OutlinedButton.icon(
+                  onPressed: loading ? null : loginWithFacebook,
+                  icon: const Icon(Icons.facebook, color: Color(0xFF1877F2)),
+                  label: const Text('المتابعة باستخدام Facebook'),
+                ),
+              ],
             ],
           ),
         ),
