@@ -1317,7 +1317,7 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
                 .map((e) => e.toString()).take(micCapacity).toList();
             return Card(
               child: Padding(
-                padding: const EdgeInsets.all(8),
+                padding: const EdgeInsets.all(6),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Row(children: [
                     Expanded(child: Text('مقاعد الميكروفون • $micCapacity',
@@ -1333,9 +1333,9 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
                     crossAxisCount: 6,
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
-                    mainAxisSpacing: 4,
-                    crossAxisSpacing: 4,
-                    childAspectRatio: 1.12,
+                    mainAxisSpacing: 2,
+                    crossAxisSpacing: 2,
+                    childAspectRatio: 1.35,
                     children: List.generate(micCapacity, (index) {
                       final occupied = index < speakers.length;
                       final uid = occupied ? speakers[index] : null;
@@ -1353,16 +1353,16 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
                             decoration: BoxDecoration(shape: BoxShape.circle,
                               border: Border.all(color: occupied ? const Color(0xFFE7BD62) : const Color(0xFF176B55))),
                             child: CircleAvatar(
-                              radius: 12,
+                              radius: 10,
                               backgroundColor: occupied ? const Color(0xFF176B55) : const Color(0xFF102B2A),
                               child: Icon(occupied ? Icons.mic : Icons.mic_none,
-                                color: occupied ? const Color(0xFFFFD987) : const Color(0xFFCDBDD4), size: 15),
+                                color: occupied ? const Color(0xFFFFD987) : const Color(0xFFCDBDD4), size: 13),
                             ),
                           ),
                           const SizedBox(height: 3),
                           Text(occupied ? (isMe ? 'أنت' : 'متحدث') : 'مقعد ${index + 1}',
                             maxLines: 1, overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 9, color: Color(0xFFFFEBD0))),
+                            style: const TextStyle(fontSize: 8, color: Color(0xFFFFEBD0))),
                         ]),
                       );
                     }),
