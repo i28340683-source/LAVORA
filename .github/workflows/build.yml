@@ -65,11 +65,13 @@ jobs:
 
           # Keep Android build settings compatible with the app's Firebase/LiveKit packages.
           if app.suffix == ".kts":
+              app_text = app_text.replace("compileSdk = flutter.compileSdkVersion", "compileSdk = 36")
               app_text = app_text.replace("minSdk = flutter.minSdkVersion", "minSdk = 23")
               app_text = app_text.replace("targetSdk = flutter.targetSdkVersion", "targetSdk = 34")
               if "multiDexEnabled = true" not in app_text:
                   app_text = app_text.replace("defaultConfig {", "defaultConfig {\n        multiDexEnabled = true", 1)
           else:
+              app_text = app_text.replace("compileSdkVersion flutter.compileSdkVersion", "compileSdkVersion 36")
               app_text = app_text.replace("minSdkVersion flutter.minSdkVersion", "minSdkVersion 23")
               app_text = app_text.replace("targetSdkVersion flutter.targetSdkVersion", "targetSdkVersion 34")
               if "multiDexEnabled true" not in app_text:
