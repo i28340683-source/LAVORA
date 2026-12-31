@@ -500,6 +500,44 @@ export const updateRoomSettings = onCall(async (request) => {
   return { success: true, title, roomLevel: level, moderatorUid, countryCode, countryName: roomCountryNames[countryCode], imageUrl, popularImageUrl };
 });
 
+export const setRoomMusic = onCall(async (request) => {
+  const actorUid = requireUid(request);
+  const actor = await requireActiveUser(actorUid);
+  const roomId = String(request.data?.roomId ?? "").trim();
+  const songUrl = String(request.data?.songUrl ?? "").trim();
+  const songName = String(request.data?.songName ?? "").trim();
+  if (!roomId || roomId.length > 128 || songUrl.length > 2048 ||
+      (songUrl && !songUrl.startsWith("https://")) || songName.length > 160) {
+    throw new HttpsError("invalid-argument", "بيانات الأغنية غير صالحة.");
+  }
+  const roomRef = db.collection("rooms").doc(roomId);
+  await db.runTransaction(async (transaction) => {
+    const roomSnap = await transaction.get(roomRef);
+    if (!roomSnap.exists || roomSnap.data()?.status !== "open") {
+      throw new HttpsError("not-found", "الغرفة غير موجودة أو مغلقة.");
+    }
+    const room = roomSnap.data()!;
+    const isHost = String(room.hostUid ?? "") === actorUid;
+    const isGlobalAdmin = ["owner", "superAdmin"].includes(String(actor.role));
+    if (!isHost && !isGlobalAdmin) {
+      throw new HttpsError("permission-denied", "التحكم بأغاني الغرفة متاح للمضيف والإدارة العليا فقط.");
+    }
+    transaction.update(roomRef, {
+      sharedSongUrl: songUrl || FieldValue.delete(),
+      sharedSongName: songUrl ? songName : FieldValue.delete(),
+      sharedSongUpdatedAt: FieldValue.serverTimestamp(),
+      sharedSongBy: songUrl ? actorUid : FieldValue.delete()
+    });
+    const auditRef = db.collection("adminAuditLogs").doc();
+    transaction.create(auditRef, {
+      action: songUrl ? "room_shared_music_started" : "room_shared_music_stopped",
+      actorUid, roomId, songName: songUrl ? songName : null,
+      createdAt: FieldValue.serverTimestamp()
+    });
+  });
+  return { success: true, playing: !!songUrl, songName: songUrl ? songName : "" };
+});
+
 export const toggleFollowUser = onCall(async (request) => {
   const actorUid = requireUid(request);
   await requireActiveUser(actorUid);
