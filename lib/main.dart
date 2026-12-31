@@ -5,9 +5,9 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'firebase_options.dart';
 import 'screens/login_screen.dart';
 
-const bgColor = Color(0xFF1A0F05);
+const bgColor = Color(0xFF071A16);
 const goldColor = Color(0xFFF5C542);
-const cardColor = Color(0xFF2A1A0A);
+const cardColor = Color(0xFF102A24);
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
