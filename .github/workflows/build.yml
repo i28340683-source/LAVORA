@@ -142,7 +142,7 @@ jobs:
           }
           """
               if "LibraryExtension" not in root_text:
-                  root_gradle.write_text(root_text + "\\n" + alignment)
+                  root_gradle.write_text(root_text + "\n" + alignment)
 
           # Add required network, microphone, audio, Bluetooth and notification permissions.
           manifest = Path("android/app/src/main/AndroidManifest.xml")
