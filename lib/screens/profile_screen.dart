@@ -8,6 +8,7 @@ import 'login_screen.dart';
 import 'wallet_screen.dart';
 import 'daily_reward_screen.dart';
 import 'agencies_screen.dart';
+import '../widgets/name_badge.dart';
 
 const Map<String, Map<String, String>> _profileCountryLabels = {
   'LB': {'name':'لبنان','flag':'🇱🇧'},
