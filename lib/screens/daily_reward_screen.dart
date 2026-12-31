@@ -220,7 +220,7 @@ class _MicDailyTaskPageState extends State<MicDailyTaskPage> {
                             : 'تبدأ المهمة عند تشغيل المايك في غرفتك كمضيف.'),
                     if (error != null) ...[
                       const SizedBox(height: 10),
-                      Text(error!, style: const TextStyle(color: Colors.red)),
+                      Text(error!, style: const TextStyle(color: const Color(0xFF27AE78))),
                     ],
                     const SizedBox(height: 12),
                     OutlinedButton.icon(
