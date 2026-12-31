@@ -8,6 +8,7 @@ import 'package:firebase_storage/firebase_storage.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import '../widgets/room_poll_panel.dart';
 import 'package:flutter/services.dart';
 import 'package:livekit_client/livekit_client.dart' hide ConnectionState;
 import 'package:uuid/uuid.dart';
@@ -1400,6 +1401,8 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
           },
         ),
         const SizedBox(height: 10),
+        RoomPollPanel(roomId: widget.roomId, isHost: widget.isHost),
+        const SizedBox(height: 8),
         if (widget.canPublish) FilledButton.icon(onPressed: toggleMicrophone,
           icon: Icon(microphoneOn ? Icons.mic : Icons.mic_off),
           label: Text(microphoneOn ? 'إيقاف الميكروفون' : 'تشغيل الميكروفون'))
