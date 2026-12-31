@@ -396,6 +396,10 @@ export const createRoom = onCall(async (request) => {
   const micCapacity = Number(request.data?.micCapacity ?? 12);
   const imageUrl = String(request.data?.imageUrl ?? "").trim();
   const popularImageUrl = String(request.data?.popularImageUrl ?? "").trim();
+  const countryCode = String(request.data?.countryCode ?? "LB").trim().toUpperCase();
+  if (!roomCountryNames[countryCode]) {
+    throw new HttpsError("invalid-argument", "رمز بلد الغرفة غير صالح.");
+  }
   if ([imageUrl, popularImageUrl].some((url) => url.length > 2048 || (url && !url.startsWith("https://")))) {
     throw new HttpsError("invalid-argument", "رابط صورة الغرفة أو صورة الشائعة غير صالح.");
   }
