@@ -87,6 +87,15 @@ service cloud.firestore {
           && request.resource.data.text.size() <= 1000;
         allow update, delete: if false;
       }
+      match /reactions/{reactionId} {
+        allow read: if activeUser();
+        allow create: if activeUser()
+          && request.resource.data.keys().hasOnly(['uid', 'emoji', 'createdAt'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.emoji in ['👏', '❤️', '😂', '🔥', '😍', '🎉', '😘', '🤩']
+          && request.resource.data.createdAt == request.time;
+        allow update, delete: if false;
+      }
     }
 
     match /appAnnouncements/{announcementId} {
