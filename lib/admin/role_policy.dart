@@ -60,6 +60,10 @@ class LavoraRolePolicy {
       LavoraCapability.manageVip,
       LavoraCapability.viewSupportRequests,
     },
+    LavoraRole.deputyAdmin: {
+      LavoraCapability.viewAdministration,
+      LavoraCapability.viewSupportRequests,
+    },
     LavoraRole.admin: {
       LavoraCapability.viewAdministration,
       LavoraCapability.manageBdTeam,
