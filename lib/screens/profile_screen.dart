@@ -367,7 +367,7 @@ class _ProfilePageState extends State<ProfilePage> {
               Wrap(alignment: WrapAlignment.center, spacing: 9, runSpacing: 8, children: [
                 if (role != 'user')
                   Chip(avatar: const Icon(Icons.admin_panel_settings, color: Colors.white, size: 17),
-                    backgroundColor: const Color(0xFF9D2635),
+                    backgroundColor: const Color(0xFF176B55),
                     label: Text(roleName(role), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold))),
                 if (badges['vip'] == true)
                   const Chip(avatar: Icon(Icons.workspace_premium, color: Colors.white, size: 17),
