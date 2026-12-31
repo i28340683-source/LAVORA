@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_functions/cloud_functions.dart';
@@ -58,6 +60,7 @@ class _RegisterScreenState extends State<RegisterScreen>
   final displayName = TextEditingController();
   DateTime? birthDate;
   XFile? avatarImage;
+  Uint8List? avatarBytes;
   String countryCode = 'LB';
   bool loading = false;
   bool codeSent = false;
@@ -111,7 +114,15 @@ class _RegisterScreenState extends State<RegisterScreen>
     final picked = await ImagePicker().pickImage(
       source: ImageSource.gallery, imageQuality: 82, maxWidth: 900,
     );
-    if (picked != null && mounted) setState(() => avatarImage = picked);
+    if (picked != null) {
+      final bytes = await picked.readAsBytes();
+      if (mounted) {
+        setState(() {
+          avatarImage = picked;
+          avatarBytes = bytes;
+        });
+      }
+    }
   }
 
   Future<String?> uploadAvatar(User user) async {
@@ -133,10 +144,14 @@ class _RegisterScreenState extends State<RegisterScreen>
         InkWell(
           onTap: loading ? null : chooseAvatar,
           borderRadius: BorderRadius.circular(48),
-          child: CircleAvatar(radius: 38, backgroundColor: const Color(0xFFE7BD62),
-            backgroundImage: avatarImage == null ? null : null,
-            child: Icon(avatarImage == null ? Icons.add_a_photo : Icons.check_circle,
-              size: 30, color: const Color(0xFF321720))),
+          child: CircleAvatar(
+            radius: 38,
+            backgroundColor: const Color(0xFFE7BD62),
+            backgroundImage: avatarBytes == null ? null : MemoryImage(avatarBytes!),
+            child: avatarBytes == null
+                ? const Icon(Icons.add_a_photo, size: 30, color: Color(0xFF321720))
+                : null,
+          ),
         ),
         const SizedBox(height: 5),
         Text(avatarImage == null ? 'إضافة صورة شخصية (اختياري)' : 'تم اختيار الصورة',
