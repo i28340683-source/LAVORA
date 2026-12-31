@@ -127,27 +127,33 @@ jobs:
                   app_text = app_text.replace("release {", "release {\n            signingConfig signingConfigs.release", 1)
           app.write_text(app_text)
 
-          # Some Flutter Android plugins declare their own lower compileSdk.
-          # Align every Android library module with the app's required API level.
+          # Register the callback before each Android library project is evaluated.
+          # This avoids Gradle's "already evaluated" error while aligning plugin SDKs.
           root_gradle = Path("android/build.gradle.kts")
           if root_gradle.exists():
               root_text = root_gradle.read_text()
               alignment = """
-          // Apply compileSdk after each Android plugin has configured its module.
-          // Some Flutter plugins reset their own compileSdk to 34 during evaluation.
-          subprojects {
-              afterEvaluate {
-                  val androidExtension = extensions.findByName("android")
-                  if (androidExtension != null) {
-                      val setter = androidExtension.javaClass.methods.firstOrNull {
-                          it.name == "setCompileSdk" && it.parameterCount == 1
+          gradle.beforeProject {
+              plugins.withId("com.android.library") {
+                  afterEvaluate {
+                      val androidExtension = extensions.findByName("android")
+                      if (androidExtension != null) {
+                          val setter = androidExtension.javaClass.methods.firstOrNull {
+                              it.name == "setCompileSdk" && it.parameterCount == 1
+                          }
+                          setter?.invoke(androidExtension, 36)
                       }
-                      setter?.invoke(androidExtension, 36)
                   }
               }
           }
           """
-              if "setCompileSdk" not in root_text:
+              if "gradle.beforeProject" not in root_text:
+                  root_text = root_text.replace("subprojects {", "// Removed unsafe late subproject callback.\nsubprojects {", 1) if "subprojects {" in root_text else root_text
+                  root_text = root_text.replace("setCompileSdk", "setCompileSdk") if "setCompileSdk" in root_text else root_text
+                  # Replace the previously generated alignment block when present.
+                  start = root_text.find("// Apply compileSdk after each Android plugin")
+                  if start >= 0:
+                      root_text = root_text[:start]
                   root_gradle.write_text(root_text + "\n" + alignment)
 
           # Add required network, microphone, audio, Bluetooth and notification permissions.
