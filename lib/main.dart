@@ -5,9 +5,10 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'firebase_options.dart';
 import 'screens/login_screen.dart';
 
-const bgColor = Color(0xFF071A16);
+const bgColor = Color(0xFF1A0F05);
 const goldColor = Color(0xFFF5C542);
-const cardColor = Color(0xFF102A24);
+const purpleColor = Color(0xFF7650A8);
+const cardColor = Color(0xFF2A1A0A);
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -63,8 +64,11 @@ class _LavoraAppState extends State<LavoraApp> {
           primaryIconTheme: const IconThemeData(size: 22),
           visualDensity: VisualDensity.standard,
           scaffoldBackgroundColor: bgColor,
+          appBarTheme: const AppBarTheme(backgroundColor: Color(0xFF211506), foregroundColor: Color(0xFFF7E8BD), elevation: 0),
+          inputDecorationTheme: InputDecorationTheme(filled: true, fillColor: Color(0xFF2A1A0A), labelStyle: TextStyle(color: Color(0xFFE6C77A)), enabledBorder: OutlineInputBorder(borderSide: BorderSide(color: Color(0xFF73552B)), borderRadius: BorderRadius.all(Radius.circular(14))), focusedBorder: OutlineInputBorder(borderSide: BorderSide(color: goldColor, width: 1.5), borderRadius: BorderRadius.all(Radius.circular(14)))),
           cardColor: cardColor,
           primaryColor: goldColor,
+          extensions: const <ThemeExtension<dynamic>>[],
           colorScheme: ColorScheme.fromSeed(
             seedColor: goldColor,
             brightness: Brightness.dark,
