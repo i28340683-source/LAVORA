@@ -293,13 +293,49 @@ jobs:
           name: lavora-web
           path: build/web/
 
-      - name: تجهيز ملفات GitHub Pages
+
+
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - name: تنزيل المشروع
+        uses: actions/checkout@v4
+
+      - name: تجهيز Flutter للويب
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: تفعيل الويب وتثبيت المكتبات
+        run: |
+          flutter config --enable-web
+          flutter pub get
+
+      - name: إنشاء أيقونات Chrome المطلوبة للتثبيت
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y librsvg2-bin
+          rsvg-convert -w 192 -h 192 web/icons/lavora.svg > web/icons/lavora-192.png
+          rsvg-convert -w 512 -h 512 web/icons/lavora.svg > web/icons/lavora-512.png
+          test -s web/icons/lavora-192.png
+          test -s web/icons/lavora-512.png
+
+      - name: بناء نسخة الويب للتثبيت من Chrome
+        run: flutter build web --release --base-href /LAVORA/
+
+      - name: التحقق من ملفات تشغيل Flutter Web
+        run: |
+          test -s build/web/index.html
+          test -s build/web/flutter_bootstrap.js
+          test -s build/web/main.dart.js
+
+      - name: رفع ملفات GitHub Pages
         uses: actions/upload-pages-artifact@v3
         with:
           path: build/web
 
   deploy:
-    needs: build
+    needs: web
     runs-on: ubuntu-latest
     concurrency:
       group: lavora-github-pages
