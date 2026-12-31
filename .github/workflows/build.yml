@@ -201,12 +201,12 @@ jobs:
           for package in cache.glob("*/android/build.gradle*"):
               source = package.read_text()
               updated = re.sub(
-                  r"(compileSdkVersion\s+)(?:\\d+|flutter\.compileSdkVersion)",
+                  r"(compileSdkVersion\s+)(?:\d+|flutter\.compileSdkVersion)",
                   r"\g<1>36",
                   source,
               )
               updated = re.sub(
-                  r"(compileSdk\s*=\s*)(?:\\d+|flutter\.compileSdkVersion)",
+                  r"(compileSdk\s*=\s*)(?:\d+|flutter\.compileSdkVersion)",
                   r"\g<1>36",
                   updated,
               )
