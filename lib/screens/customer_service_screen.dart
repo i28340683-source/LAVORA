@@ -207,7 +207,7 @@ class _SupportBackgroundPainter extends CustomPainter {
 
     final glow = Paint()..color = const Color(0xFF48D7C4).withOpacity(.07);
     canvas.drawCircle(Offset(size.width * .92, size.height * .12), size.width * .42, glow);
-    final purpleGlow = Paint()..color = const Color(0xFF9A79FF).withOpacity(.08);
+    final purpleGlow = Paint()..color = const Color(0xFF176B55).withOpacity(.08);
     canvas.drawCircle(Offset(size.width * .04, size.height * .72), size.width * .48, purpleGlow);
 
     final line = Paint()
