@@ -17,7 +17,7 @@ class DefaultFirebaseOptions {
   }
 
   static const FirebaseOptions web = FirebaseOptions(
-    apiKey: 'AIzaSyBlg7IdoTcKIxFhY01BkOk1Ht2Ru8t3GPk',
+    apiKey: 'AIzaSyBlg7idoTcKIxFhYD10kDkIHtZRu8t3GPk',
     appId: '1:704382458111:web:1cae7a4ef004d15aec14ca',
     messagingSenderId: '704382458111',
     projectId: 'lavora-2b4b8',
