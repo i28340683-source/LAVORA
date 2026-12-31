@@ -50,7 +50,7 @@ class _ProfilePageState extends State<ProfilePage> {
 
   String roleName(String role) {
     const names = {
-      'owner': 'مؤسس LAVORA',
+      'owner': 'الإدارة',
       'superAdmin': 'سوبر أدمن',
       'deputyAdmin': 'نائب المدير العام',
       'admin': 'Admin',
@@ -240,7 +240,7 @@ class _ProfilePageState extends State<ProfilePage> {
           }
           final displayName = (data['displayName'] ?? user.displayName ?? 'عضو لافورا').toString();
           final username = (data['username'] ?? '@${user.uid.substring(0, user.uid.length > 8 ? 8 : user.uid.length)}').toString();
-          final publicUid = (data['publicId'] ?? data['lavoraId'] ?? 'LAVORA-10000').toString();
+          final publicUid = (data['publicId'] ?? data['lavoraId'] ?? '').toString().trim();
           final followers = (data['followersCount'] ?? 0).toString();
           final fans = (data['fansCount'] ?? 0).toString();
           final charisma = (data['charisma'] ?? 0).toString();
@@ -358,30 +358,34 @@ class _ProfilePageState extends State<ProfilePage> {
                        label: Text('$age سنة')),
                  ]),
               Center(child: Text(username, style: const TextStyle(color: Color(0xFFD9C5A4)))),
-              const SizedBox(height: 5),
-              Center(child: Text('UID: $publicUid', style: const TextStyle(fontSize: 12, color: Color(0xFFE7BD62)))),
-              const SizedBox(height: 5),
-              Center(child: Text(roleName(role),
-                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFFE7BD62)))),
-              const SizedBox(height: 12),
-              Wrap(alignment: WrapAlignment.center, spacing: 9, runSpacing: 8, children: [
-                if (role != 'user')
-                  Chip(avatar: const Icon(Icons.admin_panel_settings, color: Colors.white, size: 17),
-                    backgroundColor: const Color(0xFF9D2635),
-                    label: Text(roleName(role), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold))),
-                if (badges['vip'] == true)
-                  const Chip(avatar: Icon(Icons.workspace_premium, color: Colors.white, size: 17),
-                    backgroundColor: Color(0xFF23834A), label: Text('VIP', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold))),
-                if (badges['customerService'] == true)
-                  const Chip(avatar: Icon(Icons.support_agent, color: Colors.white, size: 17),
-                    backgroundColor: Color(0xFF315C9B), label: Text('خدمة العملاء', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold))),
-                if (badges['featuredHost'] == true)
-                  const Chip(avatar: Icon(Icons.mic, color: Colors.white, size: 17),
-                    backgroundColor: Color(0xFF6B3B8E), label: Text('مضيف مميز', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold))),
-                if (badges['celebrity'] == true)
-                  const Chip(avatar: Icon(Icons.star, color: Colors.white, size: 17),
-                    backgroundColor: Color(0xFF9A6A16), label: Text('شخصية مشهورة', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold))),
-              ]),
+              if (publicUid.isNotEmpty) ...[
+                const SizedBox(height: 5),
+                Center(child: Text('UID: $publicUid',
+                  style: const TextStyle(fontSize: 11, color: Color(0xFFE7BD62)))),
+              ],
+              const SizedBox(height: 8),
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  if (role != 'user')
+                    _ProfileBadge(label: roleName(role), color: const Color(0xFF9D2635),
+                      icon: Icons.admin_panel_settings),
+                  if (badges['vip'] == true)
+                    const _ProfileBadge(label: 'VIP', color: Color(0xFF23834A),
+                      icon: Icons.workspace_premium),
+                  if (badges['customerService'] == true)
+                    const _ProfileBadge(label: 'خدمة العملاء', color: Color(0xFF315C9B),
+                      icon: Icons.support_agent),
+                  if (badges['featuredHost'] == true)
+                    const _ProfileBadge(label: 'مضيف', color: Color(0xFF6B3B8E),
+                      icon: Icons.mic),
+                  if (badges['celebrity'] == true)
+                    const _ProfileBadge(label: 'مشهور', color: Color(0xFF9A6A16),
+                      icon: Icons.star),
+                ],
+              ),
               const SizedBox(height: 14),
               Card(child: Padding(padding: const EdgeInsets.symmetric(vertical: 11),
                 child: Row(children: [
@@ -468,4 +472,32 @@ class _ProfileStat extends StatelessWidget {
     const SizedBox(height: 4),
     Text(label, style: const TextStyle(fontSize: 11, color: Color(0xFFD9C5A4))),
   ]);
+}
+
+
+class _ProfileBadge extends StatelessWidget {
+  const _ProfileBadge({
+    required this.label,
+    required this.color,
+    required this.icon,
+  });
+
+  final String label;
+  final Color color;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+    decoration: BoxDecoration(
+      color: color,
+      borderRadius: BorderRadius.circular(12),
+    ),
+    child: Row(mainAxisSize: MainAxisSize.min, children: [
+      Icon(icon, size: 12, color: Colors.white),
+      const SizedBox(width: 4),
+      Text(label, style: const TextStyle(
+        color: Colors.white, fontSize: 10, fontWeight: FontWeight.w600)),
+    ]),
+  );
 }
