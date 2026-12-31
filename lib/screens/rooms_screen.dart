@@ -352,7 +352,7 @@ class _RoomsPageState extends State<RoomsPage> {
                 border: Border.all(color: const Color(0xFFFFD987), width: 1.1),
                 gradient: const LinearGradient(
                   begin: Alignment.topRight, end: Alignment.bottomLeft,
-                  colors: [Color(0xFF9A6A23), Color(0xFF3B155C), Color(0xFF061D1B)],
+                  colors: [Color(0xFF9A6A23), Color(0xFF145044), Color(0xFF061D1B)],
                 ),
               ),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -1351,7 +1351,7 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
                           Container(
                             padding: const EdgeInsets.all(2),
                             decoration: BoxDecoration(shape: BoxShape.circle,
-                              border: Border.all(color: occupied ? const Color(0xFFE7BD62) : const Color(0xFF72547E))),
+                              border: Border.all(color: occupied ? const Color(0xFFE7BD62) : const Color(0xFF176B55))),
                             child: CircleAvatar(
                               radius: 12,
                               backgroundColor: occupied ? const Color(0xFF176B55) : const Color(0xFF102B2A),
