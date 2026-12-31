@@ -127,6 +127,23 @@ jobs:
                   app_text = app_text.replace("release {", "release {\n            signingConfig signingConfigs.release", 1)
           app.write_text(app_text)
 
+          # Some Flutter Android plugins declare their own lower compileSdk.
+          # Align every Android library module with the app's required API level.
+          root_gradle = Path("android/build.gradle.kts")
+          if root_gradle.exists():
+              root_text = root_gradle.read_text()
+              alignment = """
+          subprojects {
+              plugins.withId("com.android.library") {
+                  extensions.configure<com.android.build.api.dsl.LibraryExtension> {
+                      compileSdk = 36
+                  }
+              }
+          }
+          """
+              if "LibraryExtension" not in root_text:
+                  root_gradle.write_text(root_text + "\\n" + alignment)
+
           # Add required network, microphone, audio, Bluetooth and notification permissions.
           manifest = Path("android/app/src/main/AndroidManifest.xml")
           if not manifest.exists():
