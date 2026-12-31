@@ -198,23 +198,31 @@ jobs:
 
           cache = Path.home() / ".pub-cache" / "hosted" / "pub.dev"
           changed = []
+          inspected = []
+          patterns = [
+              (r"(compileSdkVersion\s*=?\s*)(?:\d+|flutter\.compileSdkVersion)", r"\g<1>36"),
+              (r"(compileSdk\s*=?\s*)(?:\d+|flutter\.compileSdkVersion)", r"\g<1>36"),
+          ]
           for package in cache.glob("*/android/build.gradle*"):
               source = package.read_text()
-              updated = re.sub(
-                  r"(compileSdkVersion\s+)(?:\d+|flutter\.compileSdkVersion)",
-                  r"\g<1>36",
-                  source,
-              )
-              updated = re.sub(
-                  r"(compileSdk\s*=\s*)(?:\d+|flutter\.compileSdkVersion)",
-                  r"\g<1>36",
-                  updated,
-              )
+              updated = source
+              for pattern, value in patterns:
+                  updated = re.sub(pattern, value, updated)
               if updated != source:
                   package.write_text(updated)
                   changed.append(str(package))
+              if package.parent.parent.name.startswith("file_picker-"):
+                  inspected.append(package)
+                  final_text = package.read_text()
+                  declarations = re.findall(r"compileSdk(?:Version)?\s*=?\s*([^\s;]+)", final_text)
+                  print(f"file_picker Gradle: {package}")
+                  print(f"compileSdk declarations after patch: {declarations}")
+                  if not declarations or any(value not in ("36",) for value in declarations):
+                      raise SystemExit("file_picker compileSdk was not successfully raised to 36")
+          if not inspected:
+              raise SystemExit("file_picker Android Gradle file was not found in pub cache")
           print("Updated Android plugin compileSdk to 36:")
-          print("\n".join(changed) if changed else "No hard-coded Flutter plugin compileSdk declarations needed changes.")
+          print("\n".join(changed) if changed else "No plugin declarations needed changes.")
           PY
 
       - name: إنشاء أيقونة LAVORA الأصلية لأجهزة Android
