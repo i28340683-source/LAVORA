@@ -462,7 +462,7 @@ class _RoomsPageState extends State<RoomsPage> {
                       ),
                       Padding(padding: const EdgeInsets.fromLTRB(11, 8, 11, 9),
                         child: Row(children: [
-                          CircleAvatar(radius: 14, backgroundColor: const Color(0xFF4A237A),
+                          CircleAvatar(radius: 14, backgroundColor: const Color(0xFF176B55),
                             backgroundImage: hostPhotoUrl.isNotEmpty
                                 ? CachedNetworkImageProvider(hostPhotoUrl, maxWidth: 96, maxHeight: 96)
                                 : null,
@@ -548,7 +548,7 @@ class _RoomArtwork extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     decoration: const BoxDecoration(gradient: LinearGradient(
       begin: Alignment.topRight, end: Alignment.bottomLeft,
-      colors: [Color(0xFF6A3A87), Color(0xFF24102F), Color(0xFF080D12)],
+      colors: [Color(0xFF176B55), Color(0xFF103B32), Color(0xFF080D12)],
     )),
     child: const Center(child: Icon(Icons.graphic_eq, size: 30, color: Color(0xFFE7BD62))),
   );
@@ -673,7 +673,7 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
               border: Border.all(color: const Color(0xFFFFD987), width: 1.4),
               gradient: const LinearGradient(
                 begin: Alignment.topRight, end: Alignment.bottomLeft,
-                colors: [Color(0xFF3D1C58), Color(0xFF102F2D), Color(0xFF080D12)],
+                colors: [Color(0xFF145044), Color(0xFF102F2D), Color(0xFF080D12)],
               ),
               boxShadow: [BoxShadow(color: const Color(0xFFE7BD62).withOpacity(.22), blurRadius: 24)],
             ),
@@ -1277,7 +1277,7 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
                     ),
                     child: CircleAvatar(
                       radius: 21,
-                      backgroundColor: const Color(0xFF4A237A),
+                      backgroundColor: const Color(0xFF176B55),
                       backgroundImage: sharedPopularUrl.isNotEmpty
                           ? CachedNetworkImageProvider(sharedPopularUrl, maxWidth: 120, maxHeight: 120)
                           : null,
@@ -1354,7 +1354,7 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
                               border: Border.all(color: occupied ? const Color(0xFFE7BD62) : const Color(0xFF72547E))),
                             child: CircleAvatar(
                               radius: 12,
-                              backgroundColor: occupied ? const Color(0xFF4A237A) : const Color(0xFF102B2A),
+                              backgroundColor: occupied ? const Color(0xFF176B55) : const Color(0xFF102B2A),
                               child: Icon(occupied ? Icons.mic : Icons.mic_none,
                                 color: occupied ? const Color(0xFFFFD987) : const Color(0xFFCDBDD4), size: 15),
                             ),
