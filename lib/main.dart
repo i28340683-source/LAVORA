@@ -9,35 +9,50 @@ const bgColor = Color(0xFF071A16);
 const goldColor = Color(0xFFF5C542);
 const cardColor = Color(0xFF102A24);
 
-Future<void> main() async {
+void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  var firebaseReady = false;
-  try {
-    await Firebase.initializeApp(
-      options: DefaultFirebaseOptions.currentPlatform,
-    );
-    firebaseReady = true;
-    // Restore browser-session persistence without blocking the first screen.
-    if (kIsWeb) {
-      FirebaseAuth.instance
-          .setPersistence(Persistence.LOCAL)
-          .catchError((Object error) {
-        debugPrint('LAVORA auth persistence setup failed: $error');
-      });
-    }
-  } on FirebaseException catch (error, stackTrace) {
-    debugPrint('LAVORA Firebase initialization failed: ${error.code} - ${error.message}');
-    debugPrintStack(stackTrace: stackTrace);
-  } catch (error, stackTrace) {
-    debugPrint('LAVORA startup configuration error: $error');
-    debugPrintStack(stackTrace: stackTrace);
-  }
-  runApp(LavoraApp(firebaseReady: firebaseReady));
+  // Render the app immediately. Firebase startup must never hold the entire
+  // Flutter web page on a blank screen while the browser loads its SDK.
+  runApp(const LavoraApp());
 }
 
-class LavoraApp extends StatelessWidget {
-  const LavoraApp({super.key, required this.firebaseReady});
-  final bool firebaseReady;
+class LavoraApp extends StatefulWidget {
+  const LavoraApp({super.key});
+
+  @override
+  State<LavoraApp> createState() => _LavoraAppState();
+}
+
+class _LavoraAppState extends State<LavoraApp> {
+  bool _firebaseReady = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _initializeFirebaseInBackground();
+  }
+
+  Future<void> _initializeFirebaseInBackground() async {
+    try {
+      await Firebase.initializeApp(
+        options: DefaultFirebaseOptions.currentPlatform,
+      );
+      if (kIsWeb) {
+        FirebaseAuth.instance
+            .setPersistence(Persistence.LOCAL)
+            .catchError((Object error) {
+          debugPrint('LAVORA auth persistence setup failed: $error');
+        });
+      }
+      if (mounted) setState(() => _firebaseReady = true);
+    } on FirebaseException catch (error, stackTrace) {
+      debugPrint('LAVORA Firebase initialization failed: ${error.code} - ${error.message}');
+      debugPrintStack(stackTrace: stackTrace);
+    } catch (error, stackTrace) {
+      debugPrint('LAVORA startup configuration error: $error');
+      debugPrintStack(stackTrace: stackTrace);
+    }
+  }
 
   @override
   Widget build(BuildContext context) => MaterialApp(
@@ -56,6 +71,6 @@ class LavoraApp extends StatelessWidget {
             surface: cardColor,
           ),
         ),
-        home: LoginScreen(firebaseReady: firebaseReady),
+        home: LoginScreen(firebaseReady: _firebaseReady),
       );
 }
