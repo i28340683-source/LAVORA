@@ -1127,22 +1127,31 @@ class _LiveRoomPageState extends State<_LiveRoomPage> {
       if (!mounted) return;
       final selected = await showDialog<Map<String, dynamic>>(
         context: context,
-        builder: (dialogContext) => AlertDialog(
-          title: const Text('إرسال هدية للمضيف'),
-          content: SizedBox(
-            width: double.maxFinite,
-            child: Column(mainAxisSize: MainAxisSize.min, children: gifts.map((gift) =>
-              ListTile(
-                leading: const Icon(Icons.card_giftcard, color: Colors.amber),
-                title: Text((gift['name'] ?? '').toString()),
-                trailing: Text('${gift['coins']} كوينز'),
-                onTap: () => Navigator.pop(dialogContext, gift),
-              )).toList(),
+        builder: (dialogContext) {
+          return AlertDialog(
+            title: const Text('إرسال هدية للمضيف'),
+            content: SizedBox(
+              width: double.maxFinite,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: gifts.map<Widget>((gift) {
+                  return ListTile(
+                    leading: const Icon(Icons.card_giftcard, color: Colors.amber),
+                    title: Text((gift['name'] ?? '').toString()),
+                    trailing: Text('${gift['coins']} كوينز'),
+                    onTap: () => Navigator.pop(dialogContext, gift),
+                  );
+                }).toList(),
+              ),
             ),
-          ),
-          actions: [TextButton(onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('إلغاء'))],
-        ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: const Text('إلغاء'),
+              ),
+            ],
+          );
+        },
       );
       if (selected == null) return;
       final requestId = const Uuid().v4();
