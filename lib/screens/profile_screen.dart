@@ -287,40 +287,59 @@ class _ProfilePageState extends State<ProfilePage> {
               ),
               const SizedBox(height: 12),
               Center(
-                child: InkWell(
-                  onTap: uploadingAvatar ? null : pickAvatar,
-                  customBorder: const CircleBorder(),
-                  child: Stack(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(3),
-                        decoration: BoxDecoration(shape: BoxShape.circle,
-                          border: Border.all(color: const Color(0xFFE7BD62), width: 3)),
-                        child: CircleAvatar(
-                        radius: 40,
-                        backgroundColor: const Color(0xFF392616),
-                        backgroundImage: photoUrl.isNotEmpty ? NetworkImage(photoUrl) : null,
-                        child: photoUrl.isEmpty
-                            ? const Icon(Icons.person, size: 26, color: Colors.white)
-                            : null,
-                      )),
-                      Positioned(
-                        bottom: 0,
-                        right: 0,
-                        child: CircleAvatar(
-                          radius: 13,
-                          backgroundColor: const Color(0xFFE7BD62),
-                          child: uploadingAvatar
-                              ? const SizedBox(
-                                  width: 13,
-                                  height: 13,
-                                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                                )
-                              : const Icon(Icons.camera_alt, size: 17, color: Color(0xFF321720)),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Material(
+                      color: Colors.transparent,
+                      shape: const CircleBorder(),
+                      child: InkWell(
+                        onTap: uploadingAvatar ? null : pickAvatar,
+                        customBorder: const CircleBorder(),
+                        child: Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(3),
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                border: Border.all(color: const Color(0xFFE7BD62), width: 3),
+                              ),
+                              child: CircleAvatar(
+                                radius: 40,
+                                backgroundColor: const Color(0xFF392616),
+                                backgroundImage: photoUrl.isNotEmpty ? NetworkImage(photoUrl) : null,
+                                child: photoUrl.isEmpty
+                                    ? const Icon(Icons.person, size: 26, color: Colors.white)
+                                    : null,
+                              ),
+                            ),
+                            Positioned(
+                              bottom: 0,
+                              right: 0,
+                              child: CircleAvatar(
+                                radius: 13,
+                                backgroundColor: const Color(0xFFE7BD62),
+                                child: uploadingAvatar
+                                    ? const SizedBox(
+                                        width: 13,
+                                        height: 13,
+                                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                      )
+                                    : const Icon(Icons.camera_alt, size: 17, color: Color(0xFF321720)),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                    ],
-                  ),
+                    ),
+                    const SizedBox(height: 6),
+                    TextButton.icon(
+                      onPressed: uploadingAvatar ? null : pickAvatar,
+                      icon: const Icon(Icons.add_a_photo_outlined, size: 16),
+                      label: Text(uploadingAvatar ? 'جارٍ رفع الصورة...' : 'إضافة / تغيير الصورة'),
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(height: 10),
