@@ -126,14 +126,30 @@
   </script>
 
   <script>
-    if ("serviceWorker" in navigator) {
-      window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" }).catch((error) => {
-          console.error("LAVORA service worker registration failed:", error);
-        });
-      });
-    }
+    // Retire the legacy custom worker before Flutter starts. Two workers
+    // competing for the same /LAVORA/ scope can serve incompatible app files.
+    (async () => {
+      if ("serviceWorker" in navigator) {
+        try {
+          const registrations = await navigator.serviceWorker.getRegistrations();
+          await Promise.all(registrations
+            .filter((registration) => {
+              const worker = registration.active || registration.waiting || registration.installing;
+              if (!worker) return false;
+              const scriptUrl = new URL(worker.scriptURL);
+              return registration.scope.includes("/LAVORA/") &&
+                scriptUrl.pathname.endsWith("/LAVORA/sw.js");
+            })
+            .map((registration) => registration.unregister()));
+        } catch (error) {
+          console.warn("LAVORA legacy service worker cleanup failed:", error);
+        }
+      }
+      const flutterBootstrap = document.createElement("script");
+      flutterBootstrap.src = "flutter_bootstrap.js?v=20270101-1";
+      flutterBootstrap.async = true;
+      document.body.appendChild(flutterBootstrap);
+    })();
   </script>
-  <script src="flutter_bootstrap.js?v=20261231-3" async></script>
 </body>
 </html>
