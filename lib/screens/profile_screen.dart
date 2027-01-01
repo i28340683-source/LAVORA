@@ -255,6 +255,8 @@ class _ProfilePageState extends State<ProfilePage> {
           return ListView(
             padding: const EdgeInsets.all(16),
             children: [
+              const _LatestAnnouncementsCard(),
+              const SizedBox(height: 10),
               Card(
                 color: const Color(0xFF173D30),
                 child: ListTile(
@@ -468,4 +470,95 @@ class _ProfileStat extends StatelessWidget {
     const SizedBox(height: 4),
     Text(label, style: const TextStyle(fontSize: 11, color: Color(0xFFD9C5A4))),
   ]);
+}
+
+
+class _LatestAnnouncementsCard extends StatelessWidget {
+  const _LatestAnnouncementsCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final announcements = FirebaseFirestore.instance
+        .collection('appAnnouncements')
+        .where('published', isEqualTo: true)
+        .orderBy('publishedAt', descending: true)
+        .limit(5);
+
+    return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+      stream: announcements.snapshots(),
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return const SizedBox.shrink();
+        }
+        if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
+          return const SizedBox.shrink();
+        }
+        final latest = snapshot.data!.docs.first.data();
+        final title = (latest['title'] ?? 'تحديث جديد في لافورا').toString();
+        final message = (latest['message'] ?? '').toString();
+        final imageUrl = (latest['imageUrl'] ?? '').toString();
+        return Card(
+          color: const Color(0xFF173D30),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: const BorderSide(color: Color(0xFFE7BD62), width: 1),
+          ),
+          child: ListTile(
+            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+            leading: const CircleAvatar(
+              backgroundColor: Color(0xFFE7BD62),
+              child: Icon(Icons.campaign_rounded, color: Color(0xFF173D30)),
+            ),
+            title: Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+            subtitle: Text(
+              message,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(color: Color(0xFFE7D7B7)),
+            ),
+            trailing: const Icon(Icons.chevron_left, color: Color(0xFFE7BD62)),
+            onTap: () => showDialog<void>(
+              context: context,
+              builder: (dialogContext) => AlertDialog(
+                title: Text(title),
+                content: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (imageUrl.isNotEmpty)
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(12),
+                          child: Image.network(
+                            imageUrl,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                          ),
+                        ),
+                      if (imageUrl.isNotEmpty) const SizedBox(height: 12),
+                      Text(message),
+                    ],
+                  ),
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(dialogContext),
+                    child: const Text('إغلاق'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
 }
