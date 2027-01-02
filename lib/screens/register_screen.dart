@@ -203,16 +203,22 @@ class _RegisterScreenState extends State<RegisterScreen>
         (!refreshedUser.emailVerified && refreshedUser.phoneNumber == null)) {
       throw StateError('يجب تأكيد البريد أو رقم الهاتف أولاً.');
     }
-    await FirebaseFirestore.instance.collection('users').doc(refreshedUser.uid).set({
-      'uid': refreshedUser.uid,
-      'role': 'user',
-      'accountStatus': 'active',
-      'createdAt': FieldValue.serverTimestamp(),
-      'inviteCode': 'LAV-${refreshedUser.uid.toUpperCase()}',
-      'invitedCount': 0,
-      'invitationRewards': 0,
-      ...profile,
-    });
+    final userProfileRef = FirebaseFirestore.instance.collection('users').doc(refreshedUser.uid);
+    final existingProfile = await userProfileRef.get();
+    if (!existingProfile.exists) {
+      await userProfileRef.set({
+        'uid': refreshedUser.uid,
+        'role': 'user',
+        'accountStatus': 'active',
+        'createdAt': FieldValue.serverTimestamp(),
+        'inviteCode': 'LAV-${refreshedUser.uid.toUpperCase()}',
+        'invitedCount': 0,
+        'invitationRewards': 0,
+        ...profile,
+      });
+    } else if (existingProfile.data()?['accountStatus'] != 'active') {
+      throw StateError('ملف الحساب موجود لكنه غير نشط. تواصل مع خدمة العملاء.');
+    }
     await FirebaseFirestore.instance.collection('publicProfiles').doc(refreshedUser.uid).set({
       'uid': refreshedUser.uid,
       'displayName': profile['displayName'],
@@ -226,7 +232,13 @@ class _RegisterScreenState extends State<RegisterScreen>
   Future<void> _completeRegistration(String code) async {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) throw StateError('جلسة تسجيل الدخول غير موجودة.');
-    final photoUrl = await uploadAvatar(user);
+    // Refresh the ID token after email/SMS verification so callable Functions
+    // receive the current email_verified / phone_number claims.
+    await user.reload();
+    await user.getIdToken(true);
+    final refreshedUser = FirebaseAuth.instance.currentUser;
+    if (refreshedUser == null) throw StateError('تعذر استعادة جلسة الحساب.');
+    final photoUrl = await uploadAvatar(refreshedUser);
     final profile = <String, dynamic>{
       'displayName': displayName.text.trim(),
       'countryCode': countryCode,
