@@ -143,6 +143,68 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  Future<void> loginWithGoogle() async {
+    if (!kIsWeb) {
+      showMessage('تسجيل Google على Android يحتاج إعداد Google Sign-In الأصلي. استخدم Chrome حالياً.');
+      return;
+    }
+    if (!widget.firebaseReady) {
+      showMessage('ربط Firebase غير مكتمل بعد. لا يمكن تسجيل الدخول حالياً.');
+      return;
+    }
+    setState(() => loading = true);
+    try {
+      final provider = GoogleAuthProvider()
+        ..setCustomParameters({'prompt': 'select_account'});
+      final credential = await FirebaseAuth.instance.signInWithPopup(provider);
+      final user = credential.user;
+      if (user == null) {
+        throw StateError('لم يتم إرجاع حساب Google بعد تسجيل الدخول.');
+      }
+      final profile = await _loadProfileWithNetworkRetry(user.uid);
+      if (!mounted) return;
+      if (!profile.exists) {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => RegisterScreen(
+              firebaseReady: widget.firebaseReady,
+              initialEmail: user.email ?? '',
+            ),
+          ),
+        );
+        return;
+      }
+      if (profile.data()?['accountStatus'] != 'active') {
+        await FirebaseAuth.instance.signOut();
+        showMessage('هذا الحساب غير نشط. يرجى التواصل مع خدمة العملاء.');
+        return;
+      }
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => const HomePage()),
+      );
+    } on FirebaseAuthException catch (error) {
+      debugPrint('LAVORA Google sign-in error: ${error.code} - ${error.message}');
+      final message = switch (error.code) {
+        'operation-not-allowed' => 'تسجيل Google غير مفعّل في Firebase Authentication.',
+        'unauthorized-domain' => 'أضف نطاق LAVORA إلى النطاقات المسموحة في Firebase Authentication.',
+        'popup-closed-by-user' => 'أغلقت نافذة Google قبل إكمال تسجيل الدخول.',
+        'popup-blocked' => 'منع Chrome نافذة Google المنبثقة. اسمح بالنوافذ المنبثقة ثم أعد المحاولة.',
+        'account-exists-with-different-credential' => 'هذا البريد مرتبط بطريقة دخول أخرى. ادخل بالطريقة الأصلية أولاً.',
+        'network-request-failed' => 'تعذر الاتصال. تحقق من الإنترنت وحاول مجدداً.',
+        _ => 'تعذر تسجيل الدخول عبر Google (${error.code}).',
+      };
+      showMessage(message);
+    } catch (error, stackTrace) {
+      debugPrint('LAVORA Google sign-in unexpected error: $error');
+      debugPrintStack(stackTrace: stackTrace);
+      showMessage('تعذر إكمال تسجيل الدخول عبر Google حالياً.');
+    } finally {
+      if (mounted) setState(() => loading = false);
+    }
+  }
+
   Future<void> loginWithFacebook() async {
     if (!kIsWeb) {
       showMessage('تسجيل Facebook سيُفعّل على نسخة Android بعد إعداد تطبيق Meta الأصلي. استخدم Chrome حالياً.');
@@ -320,6 +382,12 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
               if (kIsWeb) ...[
                 const SizedBox(height: 10),
+                OutlinedButton.icon(
+                  onPressed: loading ? null : loginWithGoogle,
+                  icon: const Icon(Icons.login, color: Color(0xFF4285F4)),
+                  label: const Text('المتابعة باستخدام Google'),
+                ),
+                const SizedBox(height: 8),
                 OutlinedButton.icon(
                   onPressed: loading ? null : loginWithFacebook,
                   icon: const Icon(Icons.facebook, color: Color(0xFF1877F2)),
