@@ -21,7 +21,7 @@
       z-index: 99999;
       left: 0;
       right: 0;
-      bottom: calc(86px + env(safe-area-inset-bottom, 0px));
+      bottom: calc(92px + env(safe-area-inset-bottom, 0px));
       display: flex;
       justify-content: center;
       padding: 0 18px;
@@ -30,15 +30,15 @@
     }
     #lavora-install-btn {
       pointer-events: auto;
-      min-height: 54px;
-      width: min(100%, 340px);
+      min-height: 42px;
+      width: min(100%, 210px);
       border: 1px solid #F7D77A;
       border-radius: 999px;
-      padding: 12px 24px;
+      padding: 8px 16px;
       background: linear-gradient(135deg, #F8DF83 0%, #D99B25 100%);
       color: #211303;
       box-shadow: 0 5px 22px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.45);
-      font: 800 17px system-ui, sans-serif; letter-spacing: .1px;
+      font: 700 14px system-ui, sans-serif; letter-spacing: .1px;
       cursor: pointer;
       -webkit-tap-highlight-color: transparent;
     }
@@ -146,7 +146,7 @@
         }
       }
       const flutterBootstrap = document.createElement("script");
-      flutterBootstrap.src = "flutter_bootstrap.js?v=20270101-1";
+      flutterBootstrap.src = "flutter_bootstrap.js?v=20270102-1";
       flutterBootstrap.async = true;
       document.body.appendChild(flutterBootstrap);
     })();
